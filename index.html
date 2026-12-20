@@ -302,17 +302,22 @@ function namedHospital(text) {
 const areaList = s => s.split(/[,;\/|\n]|\s&\s|\sand\s/i).map(x => x.trim()).filter(Boolean);
 // The place written in the preview, such as "Mumbai, Maharashtra, India" or "Location: Agra"
 const placeIn = text => (text.match(/(\p{Lu}\p{L}+(?: \p{Lu}\p{L}+){0,2}), \p{Lu}[\p{L} ]+, India\b/u) || text.match(/Location:\s*(\p{Lu}\p{L}+(?: \p{Lu}\p{L}+){0,2})/u) || [])[1] || "";
+// Cities with two names. LinkedIn mostly uses the first one.
+const CITIES = [["Bengaluru","Bangalore"],["Mumbai","Bombay"],["Gurugram","Gurgaon"],["Kolkata","Calcutta"],["Chennai","Madras"],["Mysuru","Mysore"],["Mangaluru","Mangalore"],["Kochi","Cochin"],["Thiruvananthapuram","Trivandrum"],["Vadodara","Baroda"],["Prayagraj","Allahabad"],["Visakhapatnam","Vizag"],["Puducherry","Pondicherry"]];
+const cityNames = a => CITIES.find(c => c.some(n => n.toLowerCase() === a.toLowerCase())) || [a];
+// The current place, when the preview states it. "India" alone does not help.
+const locOf = text => { const l = text.match(/Location:\s*([^·.]+?)\s*(?:·|\.|$)/)?.[1] || ""; return /^india$/i.test(l) ? "" : l; };
 // Some profiles show only a pincode
+const PINS = { 560: "Bengaluru", 411: "Pune", 600: "Chennai", 500: "Hyderabad", 700: "Kolkata", 110: "Delhi", 380: "Ahmedabad", 122: "Gurugram" };
 function pinArea(text, areas) {
-  const pin = text.match(/Location:\s*(400\d{3})\b/i)?.[1];
+  const pin = text.match(/Location:\s*(\d{6})\b/i)?.[1];
   if (!pin) return "";
-  const name = pin >= "400601" && pin <= "400615" ? "Thane" : pin >= "400700" ? "Navi Mumbai" : "Mumbai";
-  return areas.find(a => a.toLowerCase() === name.toLowerCase()) || "";
+  const name = !pin.startsWith("400") ? PINS[pin.slice(0, 3)] : pin >= "400601" && pin <= "400615" ? "Thane" : pin >= "400700" ? "Navi Mumbai" : "Mumbai";
+  return name && areas.find(a => cityNames(a).some(n => n.toLowerCase() === name.toLowerCase())) || "";
 }
-
 // where = current place found by the extra area search, when there is one
 function score(text, c, title = text, where = "", links = "") {
-  let n = 0; const why = [];
+  let n = 0; const why = []; where = where || locOf(text);
   const titles = list(c.titles), areas = areaList(c.areas).sort((a, b) => b.length - a.length);
   const now = titles.find(t => has(title, t)), any = titles.find(t => has(text, t));
   const words = [...new Set(titles.join(" ").toLowerCase().split(/[\s-]+/))].filter(w => !GENERIC.has(w));
@@ -327,7 +332,7 @@ function score(text, c, title = text, where = "", links = "") {
   else if (/hospital/i.test(text)) { n += 5; why.push("Hospital not named"); }
   else why.push("No hospital seen");
 
-  const area = areas.find(a => has(where || text, a)) || pinArea(where ? "Location: " + where : text, areas);
+  const area = areas.find(a => cityNames(a).some(n => has(where || text, n))) || pinArea(where ? "Location: " + where : text, areas);
   const place = where ? (/^\d+$/.test(where) ? "Pincode " + where : where) : placeIn(text);
   if (area) { n += 15; why.push(area); } else why.push(place ? place + " is not in your Areas" : "Area not shown");
 
@@ -366,12 +371,24 @@ function add(name, title, url, text) {
   const link = isGo(url) ? url : profileLink(url);
   if (!link) return false;
   const same = people.find(p => p.url === link || personKey(p.name, p.title) === personKey(name, title));
-  if (same) { if (isGo(same.url) && !isGo(link)) same.url = link; return false; }
+  if (same) { if (isGo(same.url) && !isGo(link)) same.url = link;
+    // A repeat result may show the place that the first one did not
+    const loc = locOf(text);
+    if (loc && !same.where) { same.where = loc; Object.assign(same, score(same.title + " " + same.text, conf, same.title, loc, same.links)); }
+    return false; }
   people.push({ url: link, name, title, text, role: conf.role, status: "new", stage: "", ...score(title + " " + text, conf, title) });
   return true;
 }
-const queries = () => list($("titles").value).flatMap(t => areaList($("areas").value).map(a => `site:linkedin.com/in "${t.replace(/"/g, "")}" hospital ${a}`));
-const showCost = () => { $("cost").textContent = "This will use " + queries().length + " searches, plus up to 20 to find locations."; };
+// Google often ignores the city when the title is in quotes, so each title and area is searched in more than one way
+function queries() {
+  const pairs = list($("titles").value).flatMap(t => areaList($("areas").value).map(a => [t.replace(/"/g, ""), a.replace(/"/g, "")]));
+  return [...new Set(pairs.flatMap(([t, a]) => {
+    const city = cityNames(a)[0], out = [`"${t}" hospital ${a}`, `${t} hospital "${city}"`];
+    // A short search has room for two more: one without insurance companies, one for hospitals by name
+    if (pairs.length <= 6) out.push(`${t} "hospital" "${cityNames(a)[1] || city}"`, ...(/insurance/i.test(t) ? [] : [`${t} hospital "${city}" -insurance`]));
+    return out;
+  }))].map(q => "site:linkedin.com/in " + q);
+}const showCost = () => { $("cost").textContent = "This will use " + queries().length + " searches, plus up to 20 to find locations."; };
 
 async function search() {
   if (!filled(["role", "titles", "areas"])) return;
@@ -568,8 +585,7 @@ function isSamePerson(p, o) {
   return mine.length > 0 && mine.filter(w => has(theirs, w)).length >= Math.max(1, Math.ceil(mine.length * 0.6));
 }
 function whereFrom(snippet) {
-  const loc = snippet.match(/Location:\s*([^·.]+?)\s*(?:·|\.|$)/)?.[1] || "";
-  return loc || placeIn(snippet);
+  return locOf(snippet) || placeIn(snippet);
 }
 
 // Includes people whose only place comes from an old job
