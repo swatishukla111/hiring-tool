@@ -338,13 +338,18 @@ function score(text, c, title = text) {
 // Re-score people already saved in this browser
 people.forEach(p => Object.assign(p, score(p.title + " " + p.text, conf, p.title)));
 
+// Google sometimes gives its own link to a profile. It opens normally when a person clicks it.
+const isGo = l => /^https:\/\/www\.google\.com\/goto\?/.test(l);
+const personKey = (name, title) => (name + "|" + title).toLowerCase().replace(/[^\p{L}\d|]+/gu, " ").slice(0, 60);
+
 function add(name, title, url, text) {
-  const link = profileLink(url);
-  if (!link || people.some(p => p.url === link)) return false;
+  const link = isGo(url) ? url : profileLink(url);
+  if (!link) return false;
+  const same = people.find(p => p.url === link || personKey(p.name, p.title) === personKey(name, title));
+  if (same) { if (isGo(same.url) && !isGo(link)) same.url = link; return false; }
   people.push({ url: link, name, title, text, role: conf.role, status: "new", stage: "", ...score(title + " " + text, conf, title) });
   return true;
 }
-
 const queries = () => list($("titles").value).flatMap(t => list($("areas").value).map(a => `site:linkedin.com/in "${t.replace(/"/g, "")}" hospital ${a}`));
 const showCost = () => { $("cost").textContent = "This will use " + queries().length + " Serper searches."; };
 
@@ -427,6 +432,7 @@ function invite(p) {
     el("p", { className: "hint", textContent: "Copy this, open the profile, then choose Connect and Add a note." }), box, count,
     el("div", { className: "row", style: "margin-top:10px" }, copy,
       el("a", { href: p.url, target: "_blank", rel: "noopener noreferrer", className: "b", textContent: "Open profile" }),
+      ...(isGo(p.url) ? [el("a", { href: "https://www.linkedin.com/search/results/people/?keywords=" + encodeURIComponent(p.name), target: "_blank", rel: "noopener noreferrer", className: "b", textContent: "Search LinkedIn" })] : []),
       sent ? el("strong", { className: "hint", textContent: STAGES[p.stage] }) : btn("I sent it", () => {
         opened.delete(p.url); p.status = "approved"; set(p, "stage", "note"); say(p.name + " moved to Contact.", "good");
       })));
