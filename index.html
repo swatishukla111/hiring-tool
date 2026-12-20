@@ -136,6 +136,7 @@ h3{margin:0 0 10px;font-size:16px;font-weight:650;letter-spacing:-.01em}
 #tour .row{margin:0;justify-content:space-between}
 #tour .plain{border:0;background:none;color:var(--soft);text-decoration:underline;padding:8px 0}
 .spot{outline:3px solid var(--ring)!important;outline-offset:-3px}
+.scoring.spot{outline-offset:8px;border-radius:4px;border-top-color:transparent}
 
 @media(max-width:1040px){.split{grid-template-columns:minmax(0,1fr)}.left{position:static;max-height:none;overflow:visible}}
 @media(max-width:800px){
@@ -699,7 +700,8 @@ suggest();
 
 // Short tour: opens by itself on the first visit only
 const TOUR = [
-  ["#searchPanel", "Say who you need", "Enter the role, job titles and areas. Then choose words that should raise the score."],
+  ["#searchPanel", "Say who you need", "Enter the role, job titles and areas. Only the fields marked * are needed."],
+  [".scoring", "Good-to-have words, powered by AI", "Type a job title and AI suggests skills to look for. Click the ones that matter, and people who mention them score higher. This part is optional."],
   ["#go", "Begin the search", "This looks for public LinkedIn profiles on Google. It usually takes under a minute."],
   ["#review", "See who fits", "People appear here, best match first. Open Personal invite under a name to copy a message for them."],
   ["[data-tab=contact]", "Follow up", "After you send an invite, the person moves here. Send the booking link once they accept."],
@@ -719,7 +721,7 @@ function placeTour() {
   c.style.top = Math.max(12, Math.min(y, innerHeight - h - 12)) + "px";
 }
 function endTour() {
-  step = -1; unspot(); $("tour").hidden = true; localStorage.setItem("hiring.tour", "1"); $("role").focus({ preventScroll: true });
+  step = -1; unspot(); $("tour").hidden = true; localStorage.setItem("hiring.tour", "1"); document.querySelector(".left").scrollTop = 0; scrollTo(0, 0); $("role").focus({ preventScroll: true });
 }
 function showStep(n) {
   if (n >= TOUR.length) return endTour();
