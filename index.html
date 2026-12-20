@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://google.serper.dev; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Hiring Tool</title>
+<style>
+:root{--ink:#1d2b33;--soft:#5b6b74;--line:#d9e0e3;--bg:#f5f7f8;--main:#0b6370;--good:#1e7146;--warn:#8a5300;--bad:#a52d2d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 "Segoe UI",system-ui,sans-serif}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 18px}
+h1{font-size:20px;margin:0;padding:16px 0 8px}
+h2{font-size:17px;margin:0 0 12px}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{border:0;background:none;color:var(--soft);padding:9px 14px;border-bottom:3px solid transparent;border-radius:0}
+nav button[aria-selected=true]{color:var(--main);border-color:var(--main);font-weight:600}
+main{padding-top:20px;padding-bottom:50px}
+.card{background:#fff;border:1px solid var(--line);border-radius:8px;padding:18px;margin-bottom:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+label{display:block;font-weight:600;font-size:14px}
+label small,.hint{font-weight:400;color:var(--soft);font-size:13px}
+label small{display:block}
+input,textarea,select{width:100%;margin-top:4px;padding:8px 10px;border:1px solid #b9c5ca;border-radius:6px;font:inherit;color:inherit;background:#fff}
+textarea{min-height:110px;resize:vertical}
+button{font:inherit;cursor:pointer;border:1px solid #b9c5ca;background:#fff;color:var(--ink);padding:7px 13px;border-radius:6px}
+button.main{background:var(--main);border-color:var(--main);color:#fff;font-weight:600}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible{outline:2px solid var(--main);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.person{display:grid;grid-template-columns:54px 1fr auto;gap:14px;align-items:start}
+.score{font-size:22px;font-weight:700;text-align:center;line-height:1.2}
+.score span{display:block;font-size:11px;font-weight:400;color:var(--soft)}
+.person a{color:var(--main);font-weight:600;font-size:16px}
+.person p{margin:3px 0}
+.why{font-size:13px;color:var(--soft)}
+.acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.tag{font-size:13px;font-weight:600}
+.good{color:var(--good)}.warn{color:var(--warn)}.bad{color:var(--bad)}
+#msg{min-height:22px;margin:0 0 10px;font-weight:600}
+[hidden]{display:none!important}
+@media(max-width:640px){.person{grid-template-columns:44px 1fr}.acts{grid-column:1/-1;justify-content:flex-start}}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+<h1>Hiring Tool</h1>
+<nav role="tablist">
+<button role="tab" data-tab="find">1. Find</button>
+<button role="tab" data-tab="review">2. Review</button>
+<button role="tab" data-tab="contact">3. Contact</button>
+<button role="tab" data-tab="settings">Settings</button>
+</nav>
+</div></header>
+<main class="wrap">
+<p id="msg" role="status"></p>
+
+<section id="find">
+<div class="card">
+<h2>Who are you looking for?</h2>
+<div class="grid">
+<label>Role you are hiring<input id="role"></label>
+<label>Minimum years of experience<input id="years" type="number" min="0" max="40"></label>
+<label>Job titles to search<small>Separate with commas</small><input id="titles"></label>
+<label>Areas<small>Separate with commas</small><input id="areas"></label>
+<label>Good-to-have words<small>These raise the score</small><input id="skills"></label>
+<label>Words that lower the score<small>For example, insurance company names</small><input id="avoid"></label>
+</div>
+<div class="row"><button class="main" id="go">Search</button><span class="hint" id="cost"></span></div>
+</div>
+<div class="card">
+<h2>Add someone yourself</h2>
+<div class="grid">
+<label>Name<input id="mName"></label>
+<label>LinkedIn profile link<input id="mUrl" placeholder="https://www.linkedin.com/in/..."></label>
+<label>Current job and experience<input id="mText"></label>
+</div>
+<div class="row"><button id="mAdd">Add person</button></div>
+</div>
+</section>
+
+<section id="review" hidden>
+<div class="card row" style="margin-top:0">
+<label style="flex:0 1 220px">Show<select id="filter"><option value="new">Waiting for review</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="all">Everyone</option></select></label>
+<span class="hint" style="flex:1 1 260px">Scores use only the short Google preview. Open the profile before you approve.</span>
+<button id="csv">Download list (CSV)</button>
+</div>
+<div id="reviewList"></div>
+</section>
+
+<section id="contact" hidden><div id="contactList"></div></section>
+
+<section id="settings" hidden>
+<div class="card">
+<h2>Your details</h2>
+<div class="grid">
+<label>Serper API key<small>Saved only in this browser</small><input id="key" type="password" autocomplete="off"></label>
+<label>Booking link<small>Your Cal.com or Google Calendar booking page</small><input id="booking" placeholder="https://"></label>
+<label>Hospital or company name<input id="company"></label>
+<label>Your name<input id="sender"></label>
+</div>
+</div>
+<div class="card">
+<h2>Messages</h2>
+<p class="hint">These are filled in for each person: {name} {role} {area} {company} {sender} {link}</p>
+<div class="grid">
+<label>Connection note<small>Keep it under 200 characters</small><textarea id="note"></textarea></label>
+<label>Message after they accept<textarea id="full"></textarea></label>
+</div>
+<div class="row"><button class="main" id="save">Save settings</button><button id="wipe">Delete all data from this browser</button></div>
+</div>
+</section>
+</main>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const DEFAULTS = {
+  role:"TPA Manager", years:"5",
+  titles:"TPA manager, TPA head, TPA in-charge, insurance desk manager",
+  areas:"Mumbai, Navi Mumbai, Thane",
+  skills:"cashless, empanelment, billing, claims",
+  avoid:"Insurance TPA, TPA Services, TPA Pvt, TPA of India, Insurance Brokers",
+  key:"", booking:"", company:"", sender:"",
+  note:"Hi {name}, we are hiring a {role} in {area} at {company}. Your experience looks relevant. Would you be open to a short talk?",
+  full:"Hi {name}, thank you for connecting.\n\nWe are hiring a {role} at {company}, {area}. I would like to tell you more about the role and hear about your experience.\n\nPlease pick a time that suits you. You can choose a phone call, Google Meet or an in-person meeting:\n{link}\n\nRegards,\n{sender}\n{company}"
+};
+const FIELDS = Object.keys(DEFAULTS);
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
+let conf = Object.assign({}, DEFAULTS, load("hiring.conf", {}));
+let people = load("hiring.people", []);
+const persist = () => {
+  localStorage.setItem("hiring.conf", JSON.stringify(conf));
+  localStorage.setItem("hiring.people", JSON.stringify(people));
+};
+const list = s => s.split(",").map(x => x.trim()).filter(Boolean);
+const say = (t, c = "") => { $("msg").textContent = t; $("msg").className = c; };
+const readForm = () => { FIELDS.forEach(f => conf[f] = $(f).value.trim()); persist(); };
+
+// Whole-word match, so "Thane" does not match inside another word
+const has = (text, phrase) => {
+  const p = phrase.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/[\s-]+/g, "[\\s-]*");
+  return new RegExp("(^|[^a-z0-9])" + p + "($|[^a-z0-9])").test(text.toLowerCase());
+};
+
+function profileLink(raw) {
+  try {
+    const u = new URL(raw);
+    const m = u.pathname.match(/^\/in\/([^/]+)/);
+    if (!/(^|\.)linkedin\.com$/.test(u.hostname) || !m) return null;
+    return "https://www.linkedin.com/in/" + m[1].toLowerCase() + "/";
+  } catch { return null; }
+}
+
+const GENERIC = new Set(["manager","head","senior","sr","assistant","deputy","executive","officer","lead","incharge","in","charge","desk","of","and","the"]);
+function score(text, c) {
+  let n = 0; const why = [];
+  const titles = list(c.titles);
+  const exact = titles.find(t => has(text, t));
+  const words = [...new Set(titles.join(" ").toLowerCase().split(/[\s-]+/))].filter(w => !GENERIC.has(w));
+  const part = words.find(w => has(text, w));
+  if (exact) { n += 35; why.push("Title matches: " + exact); }
+  else if (part) { n += 20; why.push("Title partly matches: " + part); }
+  else why.push("Title not seen");
+  if (/hospital/i.test(text)) { n += 20; why.push("Hospital"); } else why.push("No hospital seen");
+  const area = list(c.areas).find(a => has(text, a));
+  if (area) { n += 20; why.push(area); } else why.push("Area not shown");
+  const yrs = [...text.matchAll(/(\d{1,2})\s*\+?\s*(?:years?|yrs?)\b/gi)].map(m => +m[1]).filter(y => y <= 45);
+  const max = yrs.length ? Math.max(...yrs) : null;
+  if (max === null) why.push("Experience not shown");
+  else if (max >= +c.years) { n += 15; why.push("Mentions " + max + " years"); }
+  else why.push("Mentions only " + max + " years");
+  const sk = list(c.skills), hit = sk.filter(s => has(text, s));
+  if (hit.length) { n += Math.round(10 * Math.min(1, hit.length / Math.min(2, sk.length))); why.push(hit.join(", ")); }
+  const bad = list(c.avoid).find(a => has(text, a));
+  if (bad) { n -= 25; why.push("Lowered for: " + bad); }
+  return { score: Math.max(0, n), why, area: area || "" };
+}
+
+function add(name, title, url, text) {
+  const link = profileLink(url);
+  if (!link || people.some(p => p.url === link)) return false;
+  people.push({ url: link, name, title, text, role: conf.role, status: "new", stage: "", ...score(title + " " + text, conf) });
+  return true;
+}
+
+const queries = () => list($("titles").value).flatMap(t => list($("areas").value).map(a => `site:linkedin.com/in "${t.replace(/"/g, "")}" hospital ${a}`));
+const showCost = () => { $("cost").textContent = "This will use " + queries().length + " Serper searches."; };
+
+async function search() {
+  readForm();
+  if (!conf.key) { open_("settings"); return say("Add your Serper API key first, then save.", "bad"); }
+  const qs = queries();
+  if (!qs.length) return say("Add at least one job title and one area.", "bad");
+  $("go").disabled = true;
+  let found = 0, done = 0, error = "";
+  for (const q of qs) {
+    say(`Searching ${done + 1} of ${qs.length}...`);
+    try {
+      const r = await fetch("https://google.serper.dev/search", {
+        method: "POST", headers: { "Content-Type": "application/json", "X-API-KEY": conf.key },
+        body: JSON.stringify({ q, gl: "in", num: 10 })
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { error = "Serper said: " + (d.message || "error " + r.status); break; }
+      for (const o of d.organic || []) {
+        const title = String(o.title || "").replace(/\s*[|\-–]\s*LinkedIn.*$/i, "");
+        const name = title.split(/\s[-–|]\s/)[0].trim();
+        if (add(name, title, o.link, String(o.snippet || ""))) found++;
+      }
+      done++;
+    } catch { error = "Could not reach Serper. Check the internet connection."; break; }
+  }
+  persist(); $("go").disabled = false;
+  if (found) open_("review");
+  say(`${found} new people found in ${done} searches.` + (error ? " Stopped early. " + error : ""), error ? "bad" : "good");
+}
+
+const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const btn = (text, fn, main) => el("button", { textContent: text, onclick: fn, className: main ? "main" : "" });
+const empty = t => el("div", { className: "card", textContent: t });
+const link = p => el("a", { href: p.url, target: "_blank", rel: "noopener noreferrer", textContent: p.name });
+const scoreBox = p => el("div", { className: "score", textContent: p.score }, el("span", { textContent: "score" }));
+const set = (p, k, v) => { p[k] = v; persist(); draw(); };
+
+function drawReview() {
+  const f = $("filter").value;
+  const rows = people.filter(p => f === "all" || p.status === f).sort((a, b) => b.score - a.score);
+  $("reviewList").replaceChildren(...(rows.length ? rows.map(p => el("div", { className: "card person" },
+    scoreBox(p),
+    el("div", {}, link(p), el("p", { textContent: p.title }), el("p", { textContent: p.text }), el("p", { className: "why", textContent: p.why.join(" · ") })),
+    el("div", { className: "acts" },
+      ...(p.status !== "approved" ? [btn("Approve", () => set(p, "status", "approved"), true)] : [el("span", { className: "tag good", textContent: "Approved" })]),
+      ...(p.status !== "rejected" ? [btn("Reject", () => set(p, "status", "rejected"))] : [el("span", { className: "tag bad", textContent: "Rejected" })]))
+  )) : [empty("No one here yet. Start with a search in step 1.")]));
+}
+
+function firstName(n) {
+  const w = n.replace(/\./g, ". ").trim().split(/\s+/);
+  const nice = s => s.charAt(0).toUpperCase() + s.slice(1).toLowerCase();
+  return /^dr\.?$/i.test(w[0]) && w[1] ? "Dr. " + nice(w[1]) : nice(w[0] || "");
+}
+const fill = (t, p) => {
+  const v = { name: firstName(p.name), role: p.role, area: p.area || list(conf.areas)[0] || "", company: conf.company, sender: conf.sender, link: conf.booking };
+  return t.replace(/\{(\w+)\}/g, (m, k) => k in v ? v[k] : m);
+};
+async function openCopy(p, text) {
+  try { await navigator.clipboard.writeText(text); say("Message copied. Paste it on LinkedIn.", "good"); }
+  catch { say("Could not copy. Select the text and copy it yourself.", "bad"); }
+  window.open(p.url, "_blank", "noopener");
+}
+const STAGES = { "": "Not contacted", note: "Request sent", message: "Booking link sent", booked: "Booked", no: "Not interested" };
+
+function drawContact() {
+  const rows = people.filter(p => p.status === "approved").sort((a, b) => b.score - a.score);
+  const missing = ["company", "sender", "booking"].filter(k => !conf[k]);
+  const out = missing.length ? [empty("Before you contact anyone, fill in the hospital name, your name and the booking link in Settings.")] : [];
+  if (!rows.length) out.push(empty("No one approved yet. Approve people in step 2."));
+  for (const p of rows) {
+    const second = p.stage !== "";
+    const box = el("textarea", { value: fill(second ? conf.full : conf.note, p) });
+    const count = el("span", { className: "hint" });
+    const tick = () => { count.textContent = second ? "" : box.value.length + " of 200 characters"; count.className = !second && box.value.length > 200 ? "bad" : "hint"; };
+    box.setAttribute("aria-label", "Message for " + p.name); box.oninput = tick; tick();
+    const sel = el("select", { onchange: e => set(p, "stage", e.target.value) }, ...Object.entries(STAGES).map(([v, t]) => el("option", { value: v, textContent: t })));
+    sel.value = p.stage; sel.style.width = "auto"; sel.setAttribute("aria-label", "Status for " + p.name);
+    const closed = p.stage === "booked" || p.stage === "no";
+    const go = btn("Open & Copy", () => openCopy(p, box.value), true); go.disabled = missing.length > 0;
+    out.push(el("div", { className: "card" }, link(p), el("p", { className: "hint", textContent: p.title }),
+      ...(closed ? [] : [el("strong", { textContent: second ? "Message after they accept" : "Connection note" }), box, count]),
+      el("div", { className: "row" }, ...(closed ? [] : [go]), sel)));
+  }
+  $("contactList").replaceChildren(...out);
+}
+const draw = () => { drawReview(); drawContact(); };
+
+function open_(t) {
+  for (const s of document.querySelectorAll("main section")) s.hidden = s.id !== t;
+  for (const b of document.querySelectorAll("nav button")) b.setAttribute("aria-selected", b.dataset.tab === t);
+  say(""); draw();
+}
+
+function csv() {
+  const cell = v => { v = String(v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+  const rows = [["Name", "Title", "Score", "Reasons", "Review", "Contact status", "Profile"],
+    ...people.map(p => [p.name, p.title, p.score, p.why.join("; "), p.status, STAGES[p.stage], p.url])];
+  const a = el("a", { href: URL.createObjectURL(new Blob(["\ufeff" + rows.map(r => r.map(cell).join(",")).join("\r\n")], { type: "text/csv" })), download: "candidates.csv" });
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
+const fillForm = () => FIELDS.forEach(f => $(f).value = conf[f]);
+fillForm(); showCost(); open_("find");
+document.querySelectorAll("nav button").forEach(b => b.onclick = () => open_(b.dataset.tab));
+$("titles").oninput = $("areas").oninput = showCost;
+$("go").onclick = search;
+$("filter").onchange = drawReview;
+$("csv").onclick = csv;
+$("save").onclick = () => {
+  if ($("booking").value.trim() && !/^https:\/\/\S+$/.test($("booking").value.trim())) return say("The booking link must start with https://", "bad");
+  readForm(); draw(); say("Saved in this browser.", "good");
+};
+$("wipe").onclick = () => {
+  if (!confirm("Delete the key, settings and all candidates from this browser?")) return;
+  localStorage.removeItem("hiring.conf"); localStorage.removeItem("hiring.people");
+  conf = Object.assign({}, DEFAULTS); people = []; fillForm(); showCost(); draw(); say("All data deleted.", "good");
+};
+$("mAdd").onclick = () => {
+  readForm();
+  const name = $("mName").value.trim();
+  if (!name) return say("Enter a name.", "bad");
+  if (!profileLink($("mUrl").value.trim())) return say("Enter a full LinkedIn profile link, like https://www.linkedin.com/in/name", "bad");
+  if (!add(name, $("mText").value.trim(), $("mUrl").value.trim(), "")) return say("This person is already in your list.", "bad");
+  persist(); ["mName", "mUrl", "mText"].forEach(i => $(i).value = ""); draw(); say(name + " added. See Review.", "good");
+};
+</script>
+</body>
+</html>
