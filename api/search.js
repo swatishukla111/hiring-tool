@@ -1,7 +1,7 @@
 // Search backend for Vercel.
 // Never write the key or password in this file. Add them in Vercel as Environment Variables:
 //   SERPER_KEY     your Serper API key
-//   TEAM_PASSWORD  a long password (16 or more characters) for people who may search
+//   TEAM_PASSWORD  the access code in the shared link (16 or more letters, numbers, - or _)
 
 const reply = (status, body) => new Response(JSON.stringify(body), {
   status,
@@ -19,7 +19,7 @@ async function same(a, b) {
 export async function POST(request) {
   const key = process.env.SERPER_KEY, password = process.env.TEAM_PASSWORD;
   if (!key || !password || password.length < 16) return reply(500, { message: "Setup is not finished in Vercel" });
-  if (!await same(request.headers.get("X-Team-Password") || "", password)) return reply(401, { message: "Wrong team password" });
+  if (!await same(request.headers.get("X-Team-Password") || "", password)) return reply(401, { message: "This link no longer works. Ask for a new one." });
 
   let q;
   try { q = (await request.json()).q; } catch { return reply(400, { message: "Bad request" }); }
