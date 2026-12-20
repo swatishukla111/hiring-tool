@@ -16,16 +16,6 @@ async function same(a, b) {
   return diff === 0;
 }
 
-// Google sometimes returns a redirect link instead of the profile itself. Reads where it points, without opening LinkedIn.
-async function realLink(link) {
-  try {
-    const u = new URL(link);
-    if (u.protocol !== "https:" || u.hostname !== "www.google.com" || u.pathname !== "/goto") return link;
-    const r = await fetch(u, { redirect: "manual", signal: AbortSignal.timeout(5000) });
-    return r.headers.get("location") || "";
-  } catch { return ""; }
-}
-
 export async function POST(request) {
   const key = process.env.SERPER_KEY, password = process.env.TEAM_PASSWORD;
   if (!key || !password || password.length < 16) return reply(500, { message: "Setup is not finished in Vercel" });
@@ -45,7 +35,6 @@ export async function POST(request) {
     });
     const d = await r.json();
     if (!r.ok) return reply(502, { message: "Serper: " + (d.message || r.status) });
-    const organic = await Promise.all((d.organic || []).map(async o => ({ title: o.title, link: await realLink(o.link), snippet: o.snippet })));
-    return reply(200, { organic });
+    return reply(200, { organic: (d.organic || []).map(o => ({ title: o.title, link: o.link, snippet: o.snippet })) });
   } catch { return reply(502, { message: "Could not reach Serper" }); }
 }
