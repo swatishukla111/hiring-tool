@@ -96,7 +96,7 @@ button:disabled{opacity:.5;cursor:default}
 <div class="card">
 <h2>Your details</h2>
 <div class="grid">
-<label><span id="keyName">Serper API key</span><small id="keyHelp">Saved only in this browser</small><input id="key" type="password" autocomplete="off"></label>
+<label id="keyBox">Serper API key<small>Saved only in this browser</small><input id="key" type="password" autocomplete="off"></label>
 <label>Booking link<small>Your Cal.com or Google Calendar booking page</small><input id="booking" placeholder="https://"></label>
 <label>Hospital or company name<input id="company"></label>
 <label>Your name<input id="sender"></label>
@@ -117,7 +117,7 @@ button:disabled{opacity:.5;cursor:default}
 <script>
 "use strict";
 const $ = id => document.getElementById(id);
-// With a backend (Vercel) people use a team password. On GitHub Pages or a local file they use their own key.
+// With a backend (Vercel) the shared link carries an access code. On GitHub Pages or a local file people use their own key.
 const SHARED = location.protocol === "https:" && !location.hostname.endsWith(".github.io");
 const DEFAULTS = {
   role:"TPA Manager", years:"5",
@@ -193,7 +193,7 @@ const showCost = () => { $("cost").textContent = "This will use " + queries().le
 
 async function search() {
   readForm();
-  if (!conf.key) { open_("settings"); return say(SHARED ? "Add the team password first, then save." : "Add your Serper API key first, then save.", "bad"); }
+  if (!conf.key) { if (!SHARED) open_("settings"); return say(SHARED ? "Please open the full link you were sent. This one is incomplete." : "Add your Serper API key first, then save.", "bad"); }
   const qs = queries();
   if (!qs.length) return say("Add at least one job title and one area.", "bad");
   $("go").disabled = true;
@@ -293,7 +293,13 @@ function csv() {
 }
 
 const fillForm = () => FIELDS.forEach(f => $(f).value = conf[f]);
-if (SHARED) { $("keyName").textContent = "Team password"; $("keyHelp").textContent = "Ask the person who shared this tool"; }
+const useLink = () => {
+  if (!SHARED) return;
+  $("keyBox").hidden = true;
+  const m = location.hash.match(/^#access=([\w-]{16,100})$/);
+  if (m) { conf.key = m[1]; persist(); }
+};
+useLink();
 fillForm(); showCost(); open_("find");
 document.querySelectorAll("nav button").forEach(b => b.onclick = () => open_(b.dataset.tab));
 $("titles").oninput = $("areas").oninput = showCost;
@@ -305,9 +311,9 @@ $("save").onclick = () => {
   readForm(); draw(); say("Saved in this browser.", "good");
 };
 $("wipe").onclick = () => {
-  if (!confirm("Delete the key or password, settings and all candidates from this browser?")) return;
+  if (!confirm("Delete your settings and all candidates from this browser?")) return;
   localStorage.removeItem("hiring.conf"); localStorage.removeItem("hiring.people");
-  conf = Object.assign({}, DEFAULTS); people = []; fillForm(); showCost(); draw(); say("All data deleted.", "good");
+  conf = Object.assign({}, DEFAULTS); people = []; useLink(); fillForm(); showCost(); draw(); say("All data deleted.", "good");
 };
 $("mAdd").onclick = () => {
   readForm();
