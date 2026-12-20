@@ -4,97 +4,109 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#10332f">
+<meta name="theme-color" content="#ece5fb">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self' https://google.serper.dev; img-src data:; base-uri 'none'; form-action 'none'">
 <title>Hiring Tool</title>
 <style>
-:root{--pine:#10332f;--pine2:#1d4a44;--accent:#0f6b5c;--accent-d:#0a5347;--tint:#e4f1ed;--gold:#f0b53a;--ink:#16211f;--soft:#55645f;--line:#dbe3df;--bg:#f3f6f4;--amber:#855200;--amber-t:#fcf1da;--red:#a03028;--red-t:#fbe9e7}
+:root{--accent:#6a4bc0;--accent-d:#513699;--tint:#f0eafc;--lav:#ece5fb;--ring:#9678e6;--ink:#231b36;--soft:#5f5674;--line:#e3dbf2;--edge:#b9abd6;--bg:#fbf9fe;--amber:#855200;--amber-t:#fcf1da;--red:#a3293d;--red-t:#fce8ec}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-body{margin:0;min-height:100vh;display:grid;grid-template-columns:232px minmax(0,1fr);background:var(--bg);color:var(--ink);font:15px/1.55 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
-h1,h2,h3,p{margin:0}
-h1{font:600 30px/1.2 "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;letter-spacing:-.02em}
+body{margin:0;min-height:100vh;display:grid;grid-template-columns:204px minmax(0,1fr);background:var(--bg);color:var(--ink);font:15px/1.55 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+h1,h2,p{margin:0}
+h1{font:600 28px/1.2 "Segoe UI Variable Display","Segoe UI",system-ui,sans-serif;letter-spacing:-.02em}
 h2{font-size:17px;font-weight:600}
 button,input,textarea,select{font:inherit;color:inherit}
 button{cursor:pointer}
-:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+:focus-visible{outline:3px solid var(--ring);outline-offset:2px}
 
-/* Side bar */
-.side{background:var(--pine);color:#fff;padding:26px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column}
-.brand{font-size:19px;font-weight:600;padding:0 12px 24px}
+/* Side menu */
+.side{background:var(--lav);padding:26px 12px 20px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column}
+.brand{font-size:19px;font-weight:600;padding:0 12px 22px;color:var(--accent-d)}
 nav{display:flex;flex-direction:column;gap:4px;flex:1}
-nav button{display:flex;align-items:center;gap:12px;border:0;background:none;color:#cfe0db;padding:10px 12px;border-radius:8px;text-align:left}
-nav button:hover{background:var(--pine2);color:#fff}
-nav button[aria-selected=true]{background:#fff;color:var(--pine);font-weight:600}
-nav .n{width:24px;height:24px;border-radius:50%;border:1.5px solid currentColor;display:grid;place-items:center;font-size:13px;font-weight:600;flex:none}
-nav b{margin-left:auto;background:var(--gold);color:#2b2000;border-radius:20px;padding:0 8px;font-size:13px;line-height:21px;min-width:22px;text-align:center;white-space:nowrap}
+nav button,#tourBtn{display:flex;align-items:center;gap:10px;border:0;background:none;color:#43365f;padding:10px 12px;border-radius:8px;text-align:left}
+nav button:hover,#tourBtn:hover{background:#dfd4f7}
+nav button[aria-selected=true]{background:#fff;color:var(--accent-d);font-weight:600}
+nav b{margin-left:auto;background:var(--accent);color:#fff;border-radius:20px;padding:0 8px;font-size:13px;line-height:21px;min-width:22px;text-align:center;white-space:nowrap}
 nav b:empty{display:none}
 nav b i{font-style:normal}
-nav button:last-child{margin-top:auto}
+#tourBtn{font-size:14px;text-decoration:underline;text-underline-offset:3px}
 
 /* Page */
-main{padding:38px 40px 70px;max-width:1040px;width:100%}
-.head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:22px}
-.head p{color:var(--soft);margin-top:5px;max-width:75ch}
-.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:24px;margin-bottom:16px}
+main{padding:32px 32px 70px;max-width:1280px;width:100%}
+.head{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.head p{color:var(--soft);margin-top:4px;max-width:75ch}
+.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px;margin-bottom:16px}
 .panel>h2{margin-bottom:16px}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(max(250px,34%),1fr));gap:20px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(max(250px,34%),1fr));gap:18px}
+.stack{display:grid;gap:15px}
 label{display:block;font-weight:600;font-size:14px}
+.req{color:var(--red);font-style:normal;margin-left:3px}
 small,.hint{font-weight:400;font-size:13px;color:var(--soft)}
 label small{display:block}
-input,textarea,select{width:100%;margin-top:6px;padding:10px 12px;background:#fff;border:1px solid #aebbb5;border-radius:8px;font-weight:400;font-size:15px}
+input,textarea,select{width:100%;margin-top:5px;padding:9px 11px;background:#fff;border:1px solid var(--edge);border-radius:8px;font-weight:400;font-size:15px}
 input:hover,textarea:hover,select:hover{border-color:var(--accent)}
+[aria-invalid=true]{border-color:var(--red);background:var(--red-t)}
 textarea{resize:vertical;display:block;line-height:1.5}
-#contactList textarea{field-sizing:content;min-height:72px}
-.b{border:1px solid #aebbb5;background:#fff;border-radius:8px;padding:9px 16px;font-weight:600;font-size:14px;white-space:nowrap}
+.fit{field-sizing:content;min-height:72px}
+.b{display:inline-block;border:1px solid var(--edge);background:#fff;border-radius:8px;padding:8px 15px;font-weight:600;font-size:14px;white-space:nowrap;color:var(--ink);text-decoration:none;text-align:center}
 .b:hover{border-color:var(--accent);color:var(--accent-d)}
 .main{background:var(--accent);border-color:var(--accent);color:#fff}
 .main:hover{background:var(--accent-d);color:#fff}
-.big{padding:12px 30px;font-size:16px}
-.danger{color:var(--red)}
-.danger:hover{border-color:var(--red);color:var(--red)}
+.big{padding:12px 28px;font-size:16px}
+.danger,.danger:hover{color:var(--red)}
 .b:disabled{opacity:.5;cursor:default}
-.row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:22px}
-details summary{cursor:pointer;font-weight:600;color:var(--accent-d)}
-.panel details{margin-top:22px;border-top:1px solid var(--line);padding-top:18px}
-details[open] summary{margin-bottom:16px}
-#track{height:6px;background:var(--tint);border-radius:6px;margin-top:20px;overflow:hidden}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
+summary{cursor:pointer;font-weight:600;color:var(--accent-d)}
+details[open]>summary{margin-bottom:12px}
+
+/* Search on the left, results on the right */
+.split{display:grid;grid-template-columns:330px minmax(0,1fr);gap:24px;align-items:start}
+.left{position:sticky;top:20px;max-height:calc(100vh - 40px);overflow:auto}
+.left .panel:last-child{margin-bottom:0}
+#go{width:100%}
+#cost{display:block;text-align:center;margin-top:8px}
+#track{height:6px;background:var(--tint);border-radius:6px;margin-top:12px;overflow:hidden}
 #bar{height:100%;width:0;background:var(--accent);transition:width .3s}
 
-/* Status line */
-#msg{display:flex;align-items:center;gap:14px;border-radius:8px;font-weight:600}
-#msg:not(:empty){padding:11px 16px;margin-bottom:20px;background:#e8edeb}
-#msg.good:not(:empty){background:var(--tint);color:var(--accent-d)}
+#msg{display:flex;align-items:center;gap:14px;border-radius:8px;font-weight:600;position:sticky;top:12px;z-index:1}
+#msg:not(:empty){padding:11px 16px;margin-bottom:18px;background:var(--lav)}
+#msg.good:not(:empty){background:var(--lav);color:var(--accent-d)}
 #msg.bad:not(:empty){background:var(--red-t);color:var(--red)}
 #msg button{border:0;background:none;color:inherit;text-decoration:underline;font-weight:600;padding:0}
 
-/* Review */
-.seg{display:inline-flex;background:#e3eae6;border-radius:10px;padding:4px;margin-bottom:16px;flex-wrap:wrap}
-.seg button{border:0;background:none;padding:7px 14px;border-radius:7px;color:var(--soft);font-weight:600;font-size:14px}
-.seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 2px #16211f2e}
+.bar2{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.seg{display:inline-flex;background:var(--lav);border-radius:10px;padding:4px}
+.seg button{border:0;background:none;padding:6px 12px;border-radius:7px;color:var(--soft);font-weight:600;font-size:14px}
+.seg button[aria-pressed=true]{background:#fff;color:var(--accent-d)}
 .seg span{font-weight:400;margin-left:5px}
-#reviewList:not(:empty){background:#fff;border:1px solid var(--line);border-radius:12px}
-.person{display:grid;grid-template-columns:78px minmax(0,1fr) auto;gap:20px;padding:22px 24px;align-items:start}
+#reviewList{background:#fff;border:1px solid var(--line);border-radius:12px}
+.person{display:grid;grid-template-columns:66px minmax(0,1fr);gap:16px;padding:20px 22px}
 .person+.person{border-top:1px solid var(--line)}
-.score{font:600 34px/1 "Segoe UI Variable Display","Segoe UI",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.score{font:600 31px/1 "Segoe UI Variable Display","Segoe UI",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .score span{display:block;font:600 13px/1.4 "Segoe UI",sans-serif;letter-spacing:0;margin-top:5px}
 .strong{color:var(--accent)}.possible{color:var(--amber)}.weak{color:var(--soft)}
-.name{font-size:18px;font-weight:600;color:var(--ink);text-decoration-color:#9db3ab;text-underline-offset:4px}
+.name{font-size:18px;font-weight:600;color:var(--ink);text-decoration-color:var(--edge);text-underline-offset:4px}
 .name:hover{color:var(--accent-d);text-decoration-color:currentColor}
-.job{font-weight:600;margin-top:2px}
-.snip{color:var(--soft);margin-top:4px;max-width:70ch;overflow-wrap:anywhere}
-.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
-.chip{font-size:13px;padding:2px 10px;border-radius:6px;background:var(--tint);color:var(--accent-d)}
+.job{font-weight:600}
+.snip{color:var(--soft);margin-top:3px;overflow-wrap:anywhere}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{font-size:13px;padding:2px 9px;border-radius:6px;background:var(--tint);color:var(--accent-d)}
 .chip.none{background:none;box-shadow:inset 0 0 0 1px var(--line);color:var(--soft)}
 .chip.half{background:var(--amber-t);color:var(--amber)}
 .chip.neg{background:var(--red-t);color:var(--red)}
-.acts{display:flex;gap:8px}
-.empty{text-align:center;padding:54px 24px}
-.empty p{color:var(--soft);margin:6px auto 18px;max-width:46ch}
+.foot{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-top:14px}
+.invite{flex:1 1 220px}
+.invite>summary{padding:7px 0;width:fit-content}
+.invite[open]{flex-basis:100%;order:2;background:var(--tint);border-radius:10px;padding:8px 16px 16px}
+.invite[open]>summary{margin-bottom:4px}
+.acts{display:flex;gap:8px;margin-left:auto}
+.empty{text-align:center;padding:64px 24px}
+.empty p{color:var(--soft);margin:6px auto 18px;max-width:44ch}
 
 /* Contact */
-.todo{background:var(--amber-t);border-color:#ecd5a2;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:16px 20px}
-.top{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:18px}
+.todo{background:var(--amber-t);border-color:#ecd5a2;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:14px 20px}
+.narrow{max-width:920px}
+.top{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:16px}
 .steps{display:flex;gap:6px;list-style:none;margin:0;padding:0}
 .steps li{font-size:13px;color:var(--soft);border-top:4px solid var(--line);padding-top:6px;width:96px}
 .steps li.on{border-color:var(--accent);color:var(--ink);font-weight:600}
@@ -102,23 +114,32 @@ details[open] summary{margin-bottom:16px}
 .push{margin-left:auto}
 .over{color:var(--red);font-weight:600;font-size:13px}
 
+/* Tour */
+#tour{position:fixed;z-index:9;width:300px;max-width:calc(100vw - 24px);background:#fff;border:1px solid var(--edge);border-radius:12px;padding:18px;box-shadow:0 10px 32px #35206b33}
+#tour p{margin:4px 0 14px;color:var(--soft)}
+#tour .row{margin:0;justify-content:space-between}
+#tour .plain{border:0;background:none;color:var(--soft);text-decoration:underline;padding:8px 0}
+.spot{outline:3px solid var(--ring)!important;outline-offset:-3px}
+
+@media(max-width:1040px){.split{grid-template-columns:minmax(0,1fr)}.left{position:static;max-height:none;overflow:visible}}
 @media(max-width:800px){
  body{display:block}
- .side{position:sticky;height:auto;padding:12px 10px 8px;z-index:2}
- .brand{padding:0 8px 8px;font-size:17px}
- nav{flex-direction:row;gap:2px}
+ .side{height:auto;padding:10px;z-index:2;display:grid;grid-template-columns:1fr auto;align-items:center}
+ .brand{padding:0 8px;font-size:17px}
+ #tourBtn{grid-column:2;grid-row:1;padding:6px 8px}
+ nav{grid-column:1/-1;flex-direction:row;gap:2px;margin-top:6px}
  nav button{flex:1;justify-content:center;gap:6px;padding:9px 4px;font-size:14px}
- nav .n{display:none}
  nav b{margin-left:0;padding:0 6px;font-size:12px;line-height:18px;min-width:18px}
- main{padding:24px 16px 60px}
- h1{font-size:25px}
- .panel{padding:18px}
- .person{grid-template-columns:58px minmax(0,1fr);padding:18px 16px;gap:14px}
- .score{font-size:27px}
- .acts{grid-column:1/-1}.acts .b{flex:1;padding:11px}
- .push{margin-left:0}
  nav b i{display:none}
- .seg{display:flex}.seg button{flex:1;padding:7px 4px;font-size:13px}.seg span{margin-left:3px}
+ #msg{top:106px}
+ #review,.spot{scroll-margin-top:110px}
+ main{padding:22px 16px 60px}
+ h1{font-size:24px}
+ .panel{padding:18px}
+ .seg{display:flex;width:100%}.seg button{flex:1;padding:7px 3px;font-size:13px}.seg span{margin-left:3px}
+ .person{grid-template-columns:52px minmax(0,1fr);padding:18px 14px;gap:12px}
+ .score{font-size:25px}
+ .push{margin-left:0}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -126,71 +147,75 @@ details[open] summary{margin-bottom:16px}
 <body>
 <header class="side">
 <div class="brand">Hiring Tool</div>
-<nav role="tablist" aria-label="Steps">
-<button role="tab" data-tab="find"><span class="n">1</span>Find</button>
-<button role="tab" data-tab="review"><span class="n">2</span>Review<b id="cReview"></b></button>
-<button role="tab" data-tab="contact"><span class="n">3</span>Contact<b id="cContact"></b></button>
+<nav role="tablist" aria-label="Pages">
+<button role="tab" data-tab="find">Find people</button>
+<button role="tab" data-tab="contact">Contact<b id="cContact"></b></button>
 <button role="tab" data-tab="settings">Settings<b id="cSettings"></b></button>
 </nav>
+<button id="tourBtn">Take the tour</button>
 </header>
 <main>
 <div id="msg" role="status"></div>
 
 <section id="find">
-<div class="head"><div><h1>Who are you looking for?</h1><p>Finds public LinkedIn profiles through Google and ranks them for you.</p></div></div>
-<div class="panel">
-<div class="grid">
-<label>Role you are hiring<input id="role"></label>
+<div class="split">
+<div class="left">
+<div class="panel" id="searchPanel">
+<h2 style="margin-bottom:2px">Who are you looking for?</h2>
+<p class="hint" style="margin-bottom:14px">Fields marked <i class="req" style="margin:0">*</i> must be filled in.</p>
+<div class="stack">
+<label>Role you are hiring<i class="req">*</i><input id="role" aria-required="true"></label>
+<label>Job titles to search<i class="req">*</i><small>Separate with commas</small><textarea id="titles" rows="2" aria-required="true"></textarea></label>
+<label>Areas<i class="req">*</i><small>Separate with commas</small><input id="areas" aria-required="true"></label>
 <label>Minimum years of experience<input id="years" type="number" min="0" max="40"></label>
-<label>Job titles to search<small>Separate with commas</small><textarea id="titles" rows="2"></textarea></label>
-<label>Areas<small>Separate with commas</small><textarea id="areas" rows="2"></textarea></label>
-</div>
 <details><summary>Adjust the scoring</summary>
-<div class="grid">
+<div class="stack">
 <label>Good-to-have words<small>These raise the score</small><textarea id="skills" rows="2"></textarea></label>
-<label>Words that lower the score<small>For example, insurance company names</small><textarea id="avoid" rows="2"></textarea></label>
+<label>Words that lower the score<small>For example, insurance company names</small><textarea id="avoid" rows="3"></textarea></label>
 </div></details>
-<div class="row"><button class="b main big" id="go">Search</button><span class="hint" id="cost"></span></div>
+</div>
+<div style="margin-top:16px"><button class="b main big" id="go">Begin search</button><span class="hint" id="cost"></span></div>
 <div id="track" hidden><div id="bar"></div></div>
 </div>
 <div class="panel">
-<details style="margin:0;border:0;padding:0"><summary>Add someone you already know</summary>
-<div class="grid">
-<label>Name<input id="mName"></label>
-<label>LinkedIn profile link<input id="mUrl" placeholder="https://www.linkedin.com/in/..."></label>
+<details><summary>Add someone you already know</summary>
+<div class="stack">
+<label>Name<i class="req">*</i><input id="mName" aria-required="true"></label>
+<label>LinkedIn profile link<i class="req">*</i><input id="mUrl" aria-required="true" placeholder="https://www.linkedin.com/in/..."></label>
 <label>Current job and experience<input id="mText"></label>
+<button class="b" id="mAdd">Add person</button>
+</div></details>
 </div>
-<div class="row"><button class="b" id="mAdd">Add person</button></div>
-</details>
 </div>
-</section>
 
-<section id="review" hidden>
-<div class="head"><div><h1>Review candidates</h1><p>Scores come from a short Google preview, so open the profile before you approve.</p></div><button class="b" id="csv">Download list</button></div>
-<div class="seg" id="seg" role="group" aria-label="Show"></div>
+<div id="review">
+<div class="head" style="margin-bottom:14px"><div><h1>Results</h1><p>Scores come from a short Google preview, so open the profile before you decide.</p></div></div>
+<div class="bar2"><div class="seg" id="seg" role="group" aria-label="Show"></div><button class="b" id="csv">Download list</button></div>
 <div id="reviewList"></div>
+</div>
+</div>
 </section>
 
-<section id="contact" hidden>
+<section id="contact" class="narrow" hidden>
 <div class="head"><div><h1>Contact on LinkedIn</h1><p>Send a connection request first. Once they accept, send the booking link.</p></div></div>
 <div id="contactList"></div>
 </section>
 
-<section id="settings" hidden>
-<div class="head"><div><h1>Settings</h1><p>Used to fill in your messages. Saved only in this browser.</p></div></div>
+<section id="settings" class="narrow" hidden>
+<div class="head"><div><h1>Settings</h1><p>Used to fill in your messages. Saved only in this browser. Fields marked <i class="req" style="margin:0">*</i> must be filled in.</p></div></div>
 <div class="panel">
 <h2>Your details</h2>
 <div class="grid">
-<label>Hospital or company name<input id="company"></label>
-<label>Your name<input id="sender"></label>
-<label>Booking link<small>Your Cal.com or Google Calendar booking page</small><input id="booking" placeholder="https://"></label>
-<label id="keyBox">Serper API key<small>Never shared with anyone else</small><input id="key" type="password" autocomplete="off"></label>
+<label>Hospital or company name<i class="req">*</i><input id="company" aria-required="true"></label>
+<label>Your name<i class="req">*</i><input id="sender" aria-required="true"></label>
+<label>Booking link<i class="req">*</i><small>Your Cal.com or Google Calendar booking page</small><input id="booking" aria-required="true" placeholder="https://"></label>
+<label id="keyBox">Serper API key<i class="req">*</i><small>Never shared with anyone else</small><input id="key" type="password" autocomplete="off" aria-required="true"></label>
 </div>
 </div>
 <div class="panel">
 <h2>Messages</h2>
 <div class="grid">
-<label>Connection note<small>Keep it under 200 characters</small><textarea id="note" rows="14"></textarea></label>
+<label>Personal invite<small>Keep it under 200 characters</small><textarea id="note" rows="14"></textarea></label>
 <label>Message after they accept<small>Includes the booking link</small><textarea id="full" rows="14"></textarea></label>
 </div>
 <p class="hint" style="margin-top:12px">Filled in for each person: {name} {role} {area} {company} {sender} {link}</p>
@@ -198,6 +223,11 @@ details[open] summary{margin-bottom:16px}
 <div class="row" style="margin-top:0"><button class="b main big" id="save">Save settings</button><button class="b danger push" id="wipe">Delete all data from this browser</button></div>
 </section>
 </main>
+<div id="tour" role="dialog" aria-labelledby="tourHead" tabindex="-1" hidden>
+<span class="hint" id="tourStep"></span>
+<h2 id="tourHead"></h2><p id="tourText"></p>
+<div class="row"><button class="b plain" id="tourSkip">Skip tour</button><button class="b main" id="tourNext"></button></div>
+</div>
 
 <script>
 "use strict";
@@ -278,6 +308,7 @@ const queries = () => list($("titles").value).flatMap(t => list($("areas").value
 const showCost = () => { $("cost").textContent = "This will use " + queries().length + " Serper searches."; };
 
 async function search() {
+  if (!filled(["role", "titles", "areas"])) return;
   readForm();
   if (!conf.key) { if (!SHARED) open_("settings"); return say(SHARED ? "Please open the full link you were sent. This one is incomplete." : "Add your Serper API key first, then save.", "bad"); }
   const qs = queries();
@@ -298,21 +329,31 @@ async function search() {
         const name = title.split(/\s[-–|]\s/)[0].trim();
         if (add(name, title, o.link, String(o.snippet || ""))) found++;
       }
-      done++;
+      done++; if (!$("reviewList").contains(document.activeElement)) draw();
     } catch { error = "Could not reach the search service. Check the internet connection."; break; }
   }
   persist(); $("go").disabled = false; $("track").hidden = true;
-  if (found) { filter = "new"; open_("review"); }
+  if (found) filter = "new"; draw(); if (innerWidth <= 1040) $("review").scrollIntoView();
   say(`${found} new people found in ${done} searches.` + (error ? " Stopped early. " + error : ""), error ? "bad" : "good");
 }
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const btn = (text, fn, cls = "") => el("button", { textContent: text, onclick: fn, className: "b " + cls });
-const empty = (head, text, label, tab) => el("div", { className: "empty" }, el("h2", { textContent: head }), el("p", { textContent: text }), btn(label, () => open_(tab), "main"));
+const empty = (head, text, label, fn) => el("div", { className: "empty" }, el("h2", { textContent: head }), el("p", { textContent: text }), ...(label ? [btn(label, fn)] : []));
 const link = p => el("a", { href: p.url, target: "_blank", rel: "noopener noreferrer", className: "name", textContent: p.name });
 const headline = p => (p.title.startsWith(p.name) ? p.title.slice(p.name.length) : p.title).replace(/^\s*[-–|]\s*/, "");
 const set = (p, k, v) => { p[k] = v; persist(); draw(); };
 const missing = () => ["company", "sender", "booking"].filter(k => !conf[k]);
+// Details a message needs that are still empty
+const lacks = t => Object.entries({ company: "company", sender: "sender", link: "booking" }).some(([tag, k]) => t.includes("{" + tag + "}") && !conf[k]);
 const isClosed = p => p.stage === "booked" || p.stage === "no";
+
+// Marks empty required fields and moves to the first one
+function filled(ids) {
+  const gaps = ids.filter(i => !$(i).value.trim());
+  ids.forEach(i => $(i).setAttribute("aria-invalid", gaps.includes(i)));
+  if (gaps.length) { say("Please fill in the fields marked *.", "bad"); $(gaps[0]).focus(); }
+  return !gaps.length;
+}
 
 function scoreBox(p) {
   const [cls, word] = p.score >= 70 ? ["strong", "Strong"] : p.score >= 40 ? ["possible", "Possible"] : ["weak", "Weak"];
@@ -323,9 +364,37 @@ function chip(w) {
     : /^(Mentions only|Lowered for)/.test(w) ? ["neg", "!"] : /partly/.test(w) ? ["half", "~"] : ["", "✓"];
   return el("span", { className: "chip " + cls, textContent: mark + " " + w });
 }
+// Text box for the first message. Edits are kept for that person.
+function noteBox(p) {
+  const box = el("textarea", { value: p.note ?? fill(conf.note, p), className: "fit" });
+  const count = el("span", { className: "hint" });
+  const tick = () => { count.textContent = box.value.length + " of 200 characters"; count.className = box.value.length > 200 ? "over" : "hint"; };
+  box.setAttribute("aria-label", "Invite for " + p.name);
+  box.oninput = () => { p.note = box.value; persist(); tick(); }; tick();
+  return [box, count];
+}
+
+const opened = new Set();
+function invite(p) {
+  const [box, count] = noteBox(p), sent = p.stage !== "";
+  const copy = btn("Copy invite", async () => {
+    try { await navigator.clipboard.writeText(box.value); copy.textContent = "Copied"; setTimeout(() => copy.textContent = "Copy invite", 2000); }
+    catch { box.select(); say("Could not copy automatically. The text is selected, so press Ctrl + C.", "bad"); }
+  }, "main");
+  copy.disabled = lacks(conf.note);
+  const d = el("details", { className: "invite", open: opened.has(p.url) }, el("summary", { textContent: "Personal invite" }),
+    el("p", { className: "hint", textContent: "Copy this, open the profile, then choose Connect and Add a note." }), box, count,
+    el("div", { className: "row", style: "margin-top:10px" }, copy,
+      el("a", { href: p.url, target: "_blank", rel: "noopener noreferrer", className: "b", textContent: "Open profile" }),
+      sent ? el("strong", { className: "hint", textContent: STAGES[p.stage] }) : btn("I sent it", () => {
+        opened.delete(p.url); p.status = "approved"; set(p, "stage", "note"); say(p.name + " moved to Contact.", "good");
+      })));
+  d.ontoggle = () => d.open ? opened.add(p.url) : opened.delete(p.url);
+  return d;
+}
 
 let filter = "new";
-const FILTERS = { new: "To review", approved: "Approved", rejected: "Rejected", all: "Everyone" };
+const FILTERS = { new: "New", approved: "Approved", rejected: "Rejected", all: "Everyone" };
 const shown = f => people.filter(p => f === "all" || p.status === f);
 
 function decide(p, status, i) {
@@ -334,7 +403,7 @@ function decide(p, status, i) {
   say(`${p.name} ${status}.`, "good");
   $("msg").append(el("button", { textContent: "Undo", onclick: () => { set(p, "status", before); say(""); } }));
   const next = $("reviewList").children[Math.min(i, $("reviewList").children.length - 1)];
-  next?.querySelector("button")?.focus({ preventScroll: true });
+  next?.querySelector(".acts button")?.focus({ preventScroll: true });
 }
 
 function drawReview() {
@@ -342,16 +411,17 @@ function drawReview() {
     const b = el("button", { textContent: t, onclick: () => { filter = k; drawReview(); $("seg").querySelector("[aria-pressed=true]").focus(); } }, el("span", { textContent: shown(k).length }));
     b.setAttribute("aria-pressed", k === filter); return b;
   }));
+  $("seg").parentElement.hidden = !people.length;
   const rows = shown(filter).sort((a, b) => b.score - a.score);
   $("reviewList").replaceChildren(...(rows.length ? rows.map((p, i) => el("article", { className: "person" },
     scoreBox(p),
-    el("div", {}, link(p), el("p", { className: "job", textContent: headline(p) }), el("p", { className: "snip", textContent: p.text }), el("div", { className: "chips" }, ...p.why.map(chip))),
-    el("div", { className: "acts" },
-      ...(p.status !== "approved" ? [btn("Approve", () => decide(p, "approved", i), "main")] : []),
-      ...(p.status !== "rejected" ? [btn(p.status === "approved" ? "Remove" : "Reject", () => decide(p, "rejected", i))] : []))
-  )) : [!people.length ? empty("No candidates yet", "Run a search and the best matches will appear here.", "Go to Find", "find")
-      : filter === "new" ? empty("All reviewed", "You have gone through everyone. Contact the people you approved.", "Go to Contact", "contact")
-      : empty("No one here", "Approve or reject people and they will appear in this list.", "Go to Find", "find")]));
+    el("div", {}, link(p), el("p", { className: "job", textContent: headline(p) }), el("p", { className: "snip", textContent: p.text }), el("div", { className: "chips" }, ...p.why.map(chip)),
+      el("div", { className: "foot" }, invite(p), el("div", { className: "acts" },
+        ...(p.status !== "approved" ? [btn("Approve", () => decide(p, "approved", i))] : []),
+        ...(p.status !== "rejected" ? [btn(p.status === "approved" ? "Remove" : "Reject", () => decide(p, "rejected", i))] : []))))
+  )) : [!people.length ? empty("Your results will appear here", "Fill in the form and choose Begin search. The best matches come first, each with an invite ready to copy.")
+      : filter === "new" ? empty("All reviewed", "You have gone through everyone. Contact the people you approved.", "Go to Contact", () => open_("contact"))
+      : empty("No one here", "Approve or reject people and they will appear in this list.")]));
 }
 
 function firstName(n) {
@@ -374,29 +444,26 @@ const REACHED = { "": 0, note: 1, message: 2, booked: 3, no: 0 };
 
 function drawContact() {
   const rows = people.filter(p => p.status === "approved").sort((a, b) => isClosed(a) - isClosed(b) || b.score - a.score);
-  const gaps = missing().length > 0;
-  const out = gaps && rows.length ? [el("div", { className: "panel todo" }, el("strong", { textContent: "Add your hospital name, your name and booking link before you contact anyone." }), btn("Open Settings", () => open_("settings")))] : [];
-  if (!rows.length) out.push(el("div", { className: "panel" }, empty("No one to contact yet", "People you approve in Review will appear here with a message ready to send.", "Go to Review", "review")));
+  const out = missing().length && rows.length ? [el("div", { className: "panel todo" }, el("strong", { textContent: conf.company && conf.sender ? "Add your booking link before you send the second message." : "Add your hospital name, your name and booking link." }), btn("Open Settings", () => open_("settings")))] : [];
+  if (!rows.length) out.push(el("div", { className: "panel" }, empty("No one to contact yet", "People you approve or invite will appear here, with the next message ready.", "Find people", () => open_("find"))));
   for (const p of rows) {
     const second = p.stage !== "", closed = isClosed(p);
-    const box = el("textarea", { value: fill(second ? conf.full : conf.note, p), rows: second ? 12 : 3 });
-    const count = el("span", { className: "hint" });
-    const tick = () => { count.textContent = second ? "" : box.value.length + " of 200 characters"; count.className = !second && box.value.length > 200 ? "over" : "hint"; };
-    box.setAttribute("aria-label", "Message for " + p.name); box.oninput = tick; tick();
+    let parts;
+    if (second) { const t = el("textarea", { value: fill(conf.full, p), className: "fit" }); t.setAttribute("aria-label", "Message for " + p.name); parts = [t]; }
+    else parts = noteBox(p);
     const sel = el("select", { onchange: e => set(p, "stage", e.target.value) }, ...Object.entries(STAGES).map(([v, t]) => el("option", { value: v, textContent: t })));
     sel.value = p.stage; sel.setAttribute("aria-label", "Status for " + p.name);
-    const go = btn("Open & Copy", () => openCopy(p, box.value), "main"); go.disabled = gaps;
-    const steps = el("ol", { className: "steps" }, ...["Request", "Booking link", "Booked"].map((t, i) => el("li", { className: i < REACHED[p.stage] ? "on" : "", textContent: t })));
+    const go = btn("Open & Copy", () => openCopy(p, parts[0].value), "main"); go.disabled = lacks(second ? conf.full : conf.note);
+    const steps = el("ol", { className: "steps" }, ...["Invite", "Booking link", "Booked"].map((t, i) => el("li", { className: i < REACHED[p.stage] ? "on" : "", textContent: t })));
     out.push(el("article", { className: "panel" },
       el("div", { className: "top" }, el("div", {}, link(p), el("p", { className: "hint", textContent: headline(p) })), ...(p.stage === "no" ? [] : [steps])),
-      ...(closed ? [] : [el("strong", { textContent: p.stage === "message" ? "Message you sent" : second ? "Message after they accept" : "Connection note" }), box, count]),
+      ...(closed ? [] : [el("strong", { textContent: p.stage === "message" ? "Message you sent" : second ? "Message after they accept" : "Personal invite" }), ...parts]),
       el("div", { className: "row", style: closed ? "margin-top:0" : "margin-top:14px" }, ...(closed ? [] : [go, btn(NEXT[p.stage][1], () => set(p, "stage", NEXT[p.stage][0]))]), el("label", { className: "push" }, sel))));
   }
   $("contactList").replaceChildren(...out);
 }
 const draw = () => {
   drawReview(); drawContact();
-  $("cReview").textContent = shown("new").length || "";
   $("cContact").textContent = people.filter(p => p.status === "approved" && !isClosed(p)).length || "";
   $("cSettings").replaceChildren(...(missing().length ? [String(missing().length), el("i", { textContent: " to fill" })] : []));
 };
@@ -430,7 +497,9 @@ $("go").onclick = search;
 $("csv").onclick = csv;
 $("save").onclick = () => {
   if ($("booking").value.trim() && !/^https:\/\/\S+$/.test($("booking").value.trim())) return say("The booking link must start with https://", "bad");
-  readForm(); draw(); say("Saved in this browser.", "good");
+  readForm(); draw();
+  if (!filled(SHARED ? ["company", "sender", "booking"] : ["company", "sender", "booking", "key"])) return say("Saved. Please also fill in the marked fields when you have them.");
+  say("Saved in this browser.", "good");
 };
 $("wipe").onclick = () => {
   if (!confirm("Delete your settings and all candidates from this browser?")) return;
@@ -440,11 +509,51 @@ $("wipe").onclick = () => {
 $("mAdd").onclick = () => {
   readForm();
   const name = $("mName").value.trim();
-  if (!name) return say("Enter a name.", "bad");
+  if (!filled(["mName", "mUrl"])) return;
   if (!profileLink($("mUrl").value.trim())) return say("Enter a full LinkedIn profile link, like https://www.linkedin.com/in/name", "bad");
   if (!add(name, $("mText").value.trim(), $("mUrl").value.trim(), "")) return say("This person is already in your list.", "bad");
-  persist(); ["mName", "mUrl", "mText"].forEach(i => $(i).value = ""); draw(); say(name + " added. See Review.", "good");
+  persist(); ["mName", "mUrl", "mText"].forEach(i => $(i).value = ""); draw(); say(name + " added to the results.", "good");
 };
+
+// Short tour: opens by itself on the first visit only
+const TOUR = [
+  ["#searchPanel", "Say who you need", "Enter the role, job titles and areas. Only the fields marked * are needed."],
+  ["#go", "Begin the search", "This looks for public LinkedIn profiles on Google. It usually takes under a minute."],
+  ["#review", "See who fits", "People appear here, best match first. Open Personal invite under a name to copy a message for them."],
+  ["[data-tab=contact]", "Follow up", "After you send an invite, the person moves here. Send the booking link once they accept."],
+  ["[data-tab=settings]", "Check your details", "Add your name, hospital and booking link once. They fill in every message for you."]
+];
+let step = -1;
+const unspot = () => document.querySelectorAll(".spot").forEach(e => e.classList.remove("spot"));
+function placeTour() {
+  if (step < 0) return;
+  const r = document.querySelector(TOUR[step][0]).getBoundingClientRect(), c = $("tour"), w = c.offsetWidth, h = c.offsetHeight, g = 14;
+  let x, y;
+  if (r.right + g + w < innerWidth) { x = r.right + g; y = r.top; }
+  else if (r.bottom + g + h < innerHeight) { x = r.left; y = r.bottom + g; }
+  else if (r.top - g - h > 0) { x = r.left; y = r.top - g - h; }
+  else { x = r.left + r.width / 2 - w / 2; y = innerHeight - h - 16; }
+  c.style.left = Math.max(12, Math.min(x, innerWidth - w - 12)) + "px";
+  c.style.top = Math.max(12, Math.min(y, innerHeight - h - 12)) + "px";
+}
+function endTour() {
+  step = -1; unspot(); $("tour").hidden = true; localStorage.setItem("hiring.tour", "1"); $("role").focus({ preventScroll: true });
+}
+function showStep(n) {
+  if (n >= TOUR.length) return endTour();
+  step = n; unspot();
+  const [target, head, text] = TOUR[n], e = document.querySelector(target);
+  e.classList.add("spot"); e.scrollIntoView({ block: innerWidth <= 1040 ? "start" : "nearest" });
+  $("tourStep").textContent = `${n + 1} of ${TOUR.length}`; $("tourHead").textContent = head; $("tourText").textContent = text;
+  $("tourNext").textContent = n === TOUR.length - 1 ? "Start searching" : "Next";
+  $("tour").hidden = false; placeTour(); $("tourNext").focus({ preventScroll: true });
+}
+$("tourNext").onclick = () => showStep(step + 1);
+$("tourSkip").onclick = endTour;
+$("tourBtn").onclick = () => { open_("find"); showStep(0); };
+addEventListener("keydown", e => { if (e.key === "Escape" && step >= 0) endTour(); });
+addEventListener("resize", placeTour); addEventListener("scroll", placeTour, { passive: true });
+if (!localStorage.getItem("hiring.tour")) showStep(0);
 </script>
 </body>
 </html>
