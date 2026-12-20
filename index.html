@@ -277,34 +277,71 @@ function profileLink(raw) {
 }
 
 const GENERIC = new Set(["manager","head","senior","sr","assistant","deputy","executive","officer","lead","incharge","in","charge","desk","of","and","the"]);
-function score(text, c) {
+
+// True when a hospital is named ("Galaxy criticare hospital"), not just mentioned ("working in hospital")
+const KIND = "(?:multi|super|speciality|specialty|multispeciality|multispecialty|general|private)";
+const PLAIN = new Set(["in","a","an","the","of","at","and","with","for","to","from","across","this","our","my","any","various","reputed","years","yrs","other","smooth","into","as","or","on","by","tpa","corporate","insurance","leading","experience","manager","head","charge","incharge"]);
+function namedHospital(text) {
+  const re = new RegExp("([\\p{L}\\d.'&]+)[\\s-]+(?:" + KIND + "[\\s-]+)*hospitals?\\b(?!\\s*(?:operations?|administrat|functioning|experience|revenue|management|coordination|industry|and health))", "giu");
+  return [...text.matchAll(re)].some(m => !PLAIN.has(m[1].toLowerCase()) && !new RegExp("^" + KIND + "$", "i").test(m[1]) && /\p{L}/u.test(m[1]));
+}
+// Some profiles show only a pincode
+function pinArea(text, areas) {
+  const pin = text.match(/Location:\s*(400\d{3})\b/i)?.[1];
+  if (!pin) return "";
+  const name = pin >= "400601" && pin <= "400615" ? "Thane" : pin >= "400700" ? "Navi Mumbai" : "Mumbai";
+  return areas.find(a => a.toLowerCase() === name.toLowerCase()) || "";
+}
+
+function score(text, c, title = text) {
   let n = 0; const why = [];
-  const titles = list(c.titles);
-  const exact = titles.find(t => has(text, t));
+  const titles = list(c.titles), areas = list(c.areas).sort((a, b) => b.length - a.length);
+  const now = titles.find(t => has(title, t)), any = titles.find(t => has(text, t));
   const words = [...new Set(titles.join(" ").toLowerCase().split(/[\s-]+/))].filter(w => !GENERIC.has(w));
   const part = words.find(w => has(text, w));
-  if (exact) { n += 35; why.push("Title matches: " + exact); }
-  else if (part) { n += 20; why.push("Title partly matches: " + part); }
+  if (now) { n += 25; why.push("Title matches: " + now); }
+  else if (any) { n += 15; why.push("Title in work history: " + any); }
+  else if (part) { n += 10; why.push("Title partly matches: " + part); }
   else why.push("Title not seen");
-  if (/hospital/i.test(text)) { n += 20; why.push("Hospital"); } else why.push("No hospital seen");
-  const area = list(c.areas).sort((a, b) => b.length - a.length).find(a => has(text, a));
-  if (area) { n += 20; why.push(area); } else why.push("Area not shown");
+
+  const named = namedHospital(text);
+  if (named) { n += 20; why.push("Hospital named"); }
+  else if (/hospital/i.test(text)) { n += 5; why.push("Hospital not named"); }
+  else why.push("No hospital seen");
+
+  const area = areas.find(a => has(text, a)) || pinArea(text, areas);
+  if (area) { n += 15; why.push(area); } else why.push("Area not shown");
+
   const yrs = [...text.matchAll(/(\d{1,2})\s*\+?\s*(?:years?|yrs?)\b/gi)].map(m => +m[1]).filter(y => y <= 45);
-  const max = yrs.length ? Math.max(...yrs) : null;
+  const max = yrs.length ? Math.max(...yrs) : null, enough = max !== null && max >= +c.years;
   if (max === null) why.push("Experience not shown");
-  else if (max >= +c.years) { n += 15; why.push("Mentions " + max + " years"); }
-  else why.push("Mentions only " + max + " years");
+  else if (enough) { n += 20; why.push("Mentions " + max + " years"); }
+  else { n += 5; why.push("Mentions only " + max + (max === 1 ? " year" : " years")); }
+
   const sk = list(c.skills), hit = sk.filter(s => has(text, s));
   if (hit.length) { n += Math.round(10 * Math.min(1, hit.length / Math.min(2, sk.length))); why.push(hit.join(", ")); }
+
+  // A nearly empty LinkedIn profile is a weak lead, whatever its title says
+  const con = text.match(/(\d+)(\+?)\s+connections?\b/i);
+  if (con) {
+    const k = +con[1];
+    if (k < 10) { n -= 30; why.push("Only " + k + (k === 1 ? " connection" : " connections")); }
+    else if (k < 50) { n -= 5; why.push("Only " + k + " connections"); }
+    else { n += k >= 500 ? 10 : 5; why.push(k + con[2] + " connections"); }
+  }
   const bad = list(c.avoid).find(a => has(text, a));
   if (bad) { n -= 25; why.push("Lowered for: " + bad); }
+  // "Strong" needs proof of both a named hospital and enough experience
+  if (!named || !enough) n = Math.min(n, 64);
   return { score: Math.max(0, n), why, area: area || "" };
 }
+// Re-score people already saved in this browser
+people.forEach(p => Object.assign(p, score(p.title + " " + p.text, conf, p.title)));
 
 function add(name, title, url, text) {
   const link = profileLink(url);
   if (!link || people.some(p => p.url === link)) return false;
-  people.push({ url: link, name, title, text, role: conf.role, status: "new", stage: "", ...score(title + " " + text, conf) });
+  people.push({ url: link, name, title, text, role: conf.role, status: "new", stage: "", ...score(title + " " + text, conf, title) });
   return true;
 }
 
@@ -360,12 +397,12 @@ function filled(ids) {
 }
 
 function scoreBox(p) {
-  const [cls, word] = p.score >= 70 ? ["strong", "Strong"] : p.score >= 40 ? ["possible", "Possible"] : ["weak", "Weak"];
+  const [cls, word] = p.score >= 65 ? ["strong", "Strong"] : p.score >= 40 ? ["possible", "Possible"] : ["weak", "Weak"];
   return el("div", { className: "score " + cls, textContent: p.score }, el("span", { textContent: word }));
 }
 function chip(w) {
-  const [cls, mark] = /^(No hospital|Title not|Area not|Experience not)/.test(w) ? ["none", "?"]
-    : /^(Mentions only|Lowered for)/.test(w) ? ["neg", "!"] : /partly/.test(w) ? ["half", "~"] : ["", "✓"];
+  const [cls, mark] = /^(No hospital|Hospital not|Title not|Area not|Experience not)/.test(w) ? ["none", "?"]
+    : /^(Mentions only|Only |Lowered for)/.test(w) ? ["neg", "!"] : /partly/.test(w) ? ["half", "~"] : ["", "✓"];
   return el("span", { className: "chip " + cls, textContent: mark + " " + w });
 }
 // Text box for the first message. Edits are kept for that person.
