@@ -92,6 +92,8 @@ h3{margin:0 0 10px;font-size:16px;font-weight:650;letter-spacing:-.01em}
 .seg button{border:0;background:none;padding:6px 12px;border-radius:7px;color:var(--soft);font-weight:600;font-size:14px}
 .seg button[aria-pressed=true]{background:#fff;color:var(--accent-d)}
 .seg span{font-weight:400;margin-left:5px}
+#areaHint{margin:0 0 14px;font-size:14px;color:var(--soft)}
+#areaGo{border:0;background:none;padding:0;color:var(--accent-d);font-weight:600;text-decoration:underline;text-underline-offset:3px}
 #reviewList{background:#fff;border:1px solid var(--line);border-radius:12px}
 .person{display:grid;grid-template-columns:66px minmax(0,1fr);gap:16px;padding:20px 22px}
 .person+.person{border-top:1px solid var(--line)}
@@ -199,6 +201,7 @@ h3{margin:0 0 10px;font-size:16px;font-weight:650;letter-spacing:-.01em}
 <div id="review">
 <div class="head" style="margin-bottom:14px"><div><h1>Results</h1><p>Scores come from a short Google preview, so open the profile before you decide.</p></div></div>
 <div class="bar2"><div class="seg" id="seg" role="group" aria-label="Show"></div><div class="row" style="margin:0"><button class="b" id="clear">Clear results</button><button class="b" id="csv">Download list</button></div></div>
+<p id="areaHint" hidden><span id="areaText"></span> <button id="areaGo"></button></p>
 <div id="reviewList"></div>
 </div>
 </div>
@@ -302,7 +305,8 @@ function pinArea(text, areas) {
   return areas.find(a => a.toLowerCase() === name.toLowerCase()) || "";
 }
 
-function score(text, c, title = text) {
+// where = current place found by the extra area search, when there is one
+function score(text, c, title = text, where = "", links = "") {
   let n = 0; const why = [];
   const titles = list(c.titles), areas = areaList(c.areas).sort((a, b) => b.length - a.length);
   const now = titles.find(t => has(title, t)), any = titles.find(t => has(text, t));
@@ -318,8 +322,8 @@ function score(text, c, title = text) {
   else if (/hospital/i.test(text)) { n += 5; why.push("Hospital not named"); }
   else why.push("No hospital seen");
 
-  const area = areas.find(a => has(text, a)) || pinArea(text, areas);
-  const place = placeIn(text);
+  const area = areas.find(a => has(where || text, a)) || pinArea(where ? "Location: " + where : text, areas);
+  const place = where ? (/^\d+$/.test(where) ? "Pincode " + where : where) : placeIn(text);
   if (area) { n += 15; why.push(area); } else why.push(place ? place + " is not in your Areas" : "Area not shown");
 
   const yrs = [...text.matchAll(/(\d{1,2})\s*\+?\s*(?:years?|yrs?)\b/gi)].map(m => +m[1]).filter(y => y <= 45);
@@ -332,7 +336,7 @@ function score(text, c, title = text) {
   if (hit.length) { n += Math.round(10 * Math.min(1, hit.length / Math.min(2, sk.length))); why.push(hit.join(", ")); }
 
   // A nearly empty LinkedIn profile is a weak lead, whatever its title says
-  const con = text.match(/(\d+)(\+?)\s+connections?\b/i);
+  const con = (text + " " + links).match(/(\d+)(\+?)\s+connections?\b/i);
   if (con) {
     const k = +con[1];
     if (k < 10) { n -= 30; why.push("Only " + k + (k === 1 ? " connection" : " connections")); }
@@ -342,11 +346,11 @@ function score(text, c, title = text) {
   const bad = list(c.avoid).find(a => has(text, a));
   if (bad) { n -= 25; why.push("Lowered for: " + bad); }
   // "Strong" needs proof of both a named hospital and enough experience
-  if (!named || !enough) n = Math.min(n, 64);
+  if (!named || !enough || (where && !area)) n = Math.min(n, 64);
   return { score: Math.max(0, n), why, area: area || "" };
 }
 // Re-score people already saved in this browser
-const rescore = () => people.forEach(p => Object.assign(p, score(p.title + " " + p.text, conf, p.title)));
+const rescore = () => people.forEach(p => Object.assign(p, score(p.title + " " + p.text, conf, p.title, p.where, p.links)));
 rescore();
 
 // Google sometimes gives its own link to a profile. It opens normally when a person clicks it.
@@ -530,10 +534,70 @@ function drawContact() {
   $("contactList").replaceChildren(...out);
 }
 const draw = () => {
-  drawReview(); drawContact();
+  drawReview(); drawContact(); drawAreaHint();
   $("cContact").textContent = people.filter(p => p.status === "approved" && !isClosed(p)).length || "";
   $("cSettings").replaceChildren(...(missing().length ? [String(missing().length), el("i", { textContent: " to fill" })] : []));
 };
+
+// Finds missing areas with one extra search per person
+const plainName = n => n.toLowerCase().replace(/\bdr\b\.?/g, " ").replace(/[^\p{L}]+/gu, " ").trim();
+const COMMON = new Set(["the","and","for","with","hospital","hospitals","manager","head","india","linkedin","senior","executive"]);
+const jobWords = t => [...new Set(t.toLowerCase().match(/[\p{L}\d]{3,}/gu) || [])].filter(w => !COMMON.has(w)).slice(0, 6);
+
+// Same name is not enough: the job must match too, or the profile link must be the same
+function isSamePerson(p, o) {
+  const title = String(o.title || ""), name = title.split(/\s[-–|]\s/)[0];
+  if (plainName(name) !== plainName(p.name)) return false;
+  if (profileLink(String(o.link || "")) === p.url) return true;
+  const mine = jobWords(headline(p)), theirs = title.slice(name.length) + " " + (o.snippet || "");
+  return mine.length > 0 && mine.filter(w => has(theirs, w)).length >= Math.max(1, Math.ceil(mine.length * 0.6));
+}
+function whereFrom(snippet) {
+  const loc = snippet.match(/Location:\s*([^·.]+?)\s*(?:·|\.|$)/)?.[1] || "";
+  return loc || placeIn(snippet);
+}
+
+const needArea = () => people.filter(p => p.status !== "rejected" && !p.where && !p.checked && p.why.includes("Area not shown")).sort((a, b) => b.score - a.score).slice(0, 20);
+let checking = false;
+function drawAreaHint() {
+  const n = needArea().length;
+  $("areaHint").hidden = !n || checking;
+  $("areaText").textContent = n === 1 ? "1 person has no area shown." : `${n}${n === 20 ? " or more" : ""} people have no area shown.`;
+  $("areaGo").textContent = `Find ${n === 1 ? "the area" : "areas"} (uses ${n} ${n === 1 ? "search" : "searches"})`;
+}
+
+async function findAreas() {
+  if (checking) return;
+  if (!conf.key) return say(SHARED ? "Please open the full link you were sent. This one is incomplete." : "Add your Serper API key first, then save.", "bad");
+  const todo = needArea(), total = todo.length;
+  let done = 0, found = 0, error = "";
+  checking = true; drawAreaHint(); say(`Checking areas: 0 of ${total}...`);
+  const worker = async () => {
+    while (todo.length && !error) {
+      const p = todo.shift();
+      const q = `site:linkedin.com/in "${p.name.replace(/"/g, "")}" ${jobWords(headline(p)).join(" ")} location`.slice(0, 200);
+      try {
+        const r = await fetch(SHARED ? "/api/search" : "https://google.serper.dev/search", {
+          method: "POST", headers: { "Content-Type": "application/json", [SHARED ? "X-Team-Password" : "X-API-KEY"]: conf.key },
+          body: JSON.stringify({ q, gl: "in", num: 10 })
+        });
+        const d = await r.json().catch(() => ({}));
+        if (!r.ok) { error = d.message || "error " + r.status; break; }
+        p.checked = true;
+        const same = (d.organic || []).filter(o => isSamePerson(p, o)).map(o => String(o.snippet || ""));
+        const hit = same.find(s => /Location:/.test(s) && whereFrom(s)) || same.find(whereFrom);
+        if (hit) { p.where = whereFrom(hit); p.links = hit.match(/\d+\+?\s+connections?\b/i)?.[0] || ""; found++; }
+      } catch { error = "Could not reach the search service. Check the internet connection."; break; }
+      done++; say(`Checking areas: ${done} of ${total}...`);
+    }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
+  checking = false; rescore(); persist(); draw();
+  const rest = done - found;
+  say(error ? "Stopped early. " + error : `Found the area for ${found} of ${done}.` + (rest ? " For the rest, open the profile." : ""), error ? "bad" : "good");
+}
+$("areaGo").onclick = findAreas;
+drawAreaHint();
 
 function open_(t) {
   for (const s of document.querySelectorAll("main section")) s.hidden = s.id !== t;
