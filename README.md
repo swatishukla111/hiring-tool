@@ -7,14 +7,14 @@ Find candidates from Google results, review them, and contact them on LinkedIn b
 1. Log in at vercel.com with GitHub and import this repository.
 2. Before you deploy, add two Environment Variables:
    - `SERPER_KEY`: your Serper API key
-   - `TEAM_PASSWORD`: a new password of at least 16 characters
-3. Deploy, then share the link and the password only with people who should search.
+   - `TEAM_PASSWORD`: a random access code of at least 16 letters and numbers
+3. Deploy, then share `https://your-site.vercel.app/#access=YOUR_CODE`. People who open it can search without entering anything, so send it only to those who should.
 
 If you change a variable later, redeploy for it to take effect.
 
 ## First use
 
-Open the link, go to **Settings**, add the team password, booking link, company name and your name, then save.
+Open the link, go to **Settings**, add the booking link, company name and your name, then save.
 
 On the GitHub Pages version there is no backend, so each person adds their own Serper key instead.
 
