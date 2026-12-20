@@ -210,13 +210,14 @@ const DEFAULTS = {
   areas:"Mumbai, Navi Mumbai, Thane",
   skills:"cashless, empanelment, billing, claims",
   avoid:"Insurance TPA, TPA Services, TPA Pvt, TPA of India, Insurance Brokers",
-  key:"", booking:"", company:"", sender:"",
+  key:"", booking:"", company:"SSO Cancer Hospitals", sender:"Rahul",
   note:"Hi {name}, we are hiring a {role} in {area} at {company}. Your experience looks relevant. Would you be open to a short talk?",
   full:"Hi {name}, thank you for connecting.\n\nWe are hiring a {role} at {company}, {area}. I would like to tell you more about the role and hear about your experience.\n\nPlease pick a time that suits you. You can choose a phone call, Google Meet or an in-person meeting:\n{link}\n\nRegards,\n{sender}\n{company}"
 };
 const FIELDS = Object.keys(DEFAULTS);
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
 let conf = Object.assign({}, DEFAULTS, load("hiring.conf", {}));
+for (const k of ["company", "sender"]) conf[k] = conf[k] || DEFAULTS[k];
 let people = load("hiring.people", []);
 const persist = () => {
   localStorage.setItem("hiring.conf", JSON.stringify(conf));
