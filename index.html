@@ -63,9 +63,20 @@ details[open]>summary{margin-bottom:12px}
 
 /* Search on the left, results on the right */
 .split{display:grid;grid-template-columns:330px minmax(0,1fr);gap:24px;align-items:start}
-.left{position:sticky;top:20px;max-height:calc(100vh - 40px);overflow:auto}
+.left{position:sticky;top:20px;max-height:calc(100vh - 40px);overflow:auto;scrollbar-width:thin;scrollbar-color:var(--edge) transparent;border-radius:12px}
 .left .panel:last-child{margin-bottom:0}
 #go{width:100%}
+.goBox{position:sticky;bottom:0;background:#fff;margin:16px -22px -22px;padding:14px 22px 16px;border-top:1px solid var(--line);border-radius:0 0 12px 12px}
+.scoring{border-top:1px solid var(--line);padding-top:16px}
+h3{margin:0 0 10px;font-size:16px;font-weight:650;letter-spacing:-.01em}
+.fit2{field-sizing:content;min-height:44px}
+#ideas{margin-top:10px}
+#ideaList{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.idea{border:1px dashed var(--edge);background:#fff;color:var(--accent-d);border-radius:6px;padding:4px 9px;font-size:13px;font-weight:500}
+.idea::before{content:"+ "}
+.idea:hover{background:var(--tint)}
+.idea[aria-pressed=true]{background:var(--accent);border:1px solid var(--accent);color:#fff}
+.idea[aria-pressed=true]::before{content:"✓ "}
 #cost{display:block;text-align:center;margin-top:8px}
 #track{height:6px;background:var(--tint);border-radius:6px;margin-top:12px;overflow:hidden}
 #bar{height:100%;width:0;background:var(--accent);transition:width .3s}
@@ -139,6 +150,7 @@ details[open]>summary{margin-bottom:12px}
  main{padding:22px 16px 60px}
  h1{font-size:24px}
  .panel{padding:18px}
+ .goBox{position:static;margin:16px -18px -18px;padding:14px 18px 16px}
  .seg{display:flex;width:100%}.seg button{flex:1;padding:7px 3px;font-size:13px}.seg span{margin-left:3px}
  .person{grid-template-columns:52px minmax(0,1fr);padding:18px 14px;gap:12px}
  .score{font-size:25px}
@@ -171,13 +183,15 @@ details[open]>summary{margin-bottom:12px}
 <label>Job titles to search<i class="req">*</i><small>Separate with commas</small><textarea id="titles" rows="2" aria-required="true"></textarea></label>
 <label>Areas<i class="req">*</i><small>Separate with commas</small><input id="areas" aria-required="true"></label>
 <label>Minimum years of experience<input id="years" type="number" min="0" max="40"></label>
-<details><summary>Adjust the scoring</summary>
+<div class="scoring">
+<h3>Scoring</h3>
 <div class="stack">
-<label>Good-to-have words<small>These raise the score</small><textarea id="skills" rows="2"></textarea></label>
-<label>Words that lower the score<small>For example, insurance company names</small><textarea id="avoid" rows="3"></textarea></label>
-</div></details>
+<div><label>Good-to-have words<small>These raise the score</small><textarea id="skills" class="fit2"></textarea></label>
+<div id="ideas" hidden><p class="hint" id="ideasBy" role="status"></p><div id="ideaList"></div></div></div>
+<label>Words that lower the score<small>For example, insurance company names</small><textarea id="avoid" class="fit2"></textarea></label>
+</div></div>
 </div>
-<div style="margin-top:16px"><button class="b main big" id="go">Begin search</button><span class="hint" id="cost"></span></div>
+<div class="goBox"><button class="b main big" id="go">Begin search</button><span class="hint" id="cost"></span></div>
 <div id="track" hidden><div id="bar"></div></div>
 </div>
 </div>
@@ -251,10 +265,11 @@ const list = s => s.split(",").map(x => x.trim()).filter(Boolean);
 const say = (t, c = "") => { $("msg").textContent = t; $("msg").className = c; };
 const readForm = () => { FIELDS.forEach(f => conf[f] = $(f).value.trim()); persist(); };
 
+const british = s => s.toLowerCase().replace(/iz(?=e|a|i)/g, "is");
 // Whole-word match, so "Thane" does not match inside another word
 const has = (text, phrase) => {
-  const p = phrase.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/[\s-]+/g, "[\\s-]*");
-  return new RegExp("(^|[^a-z0-9])" + p + "($|[^a-z0-9])").test(text.toLowerCase());
+  const p = british(phrase).replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/[\s-]+/g, "[\\s-]*");
+  return new RegExp("(^|[^a-z0-9])" + p + "($|[^a-z0-9])").test(british(text));
 };
 
 function profileLink(raw) {
@@ -326,7 +341,8 @@ function score(text, c, title = text) {
   return { score: Math.max(0, n), why, area: area || "" };
 }
 // Re-score people already saved in this browser
-people.forEach(p => Object.assign(p, score(p.title + " " + p.text, conf, p.title)));
+const rescore = () => people.forEach(p => Object.assign(p, score(p.title + " " + p.text, conf, p.title)));
+rescore();
 
 // Google sometimes gives its own link to a profile. It opens normally when a person clicks it.
 const isGo = l => /^https:\/\/www\.google\.com\/goto\?/.test(l);
@@ -554,9 +570,67 @@ $("wipe").onclick = () => {
 };
 $("clear").onclick = clearResults;
 
+// Built-in suggestions, used until the AI answers or when it is not available
+const WORDS = [
+  [/tpa|insurance|cashless|claim|empanel/i, "cashless, pre-authorisation, empanelment, claims, billing, denial management, query resolution, discharge process, Ayushman Bharat, CGHS, recovery, MIS"],
+  [/bill|account|finance|revenue/i, "billing, Tally, GST, reconciliation, accounts receivable, credit billing, MIS, audit, revenue cycle, collections"],
+  [/nurs|matron/i, "ICU, critical care, NABH, infection control, patient care, BLS, ACLS, oncology, ward management, OT"],
+  [/hr|human resource|recruit|talent/i, "recruitment, payroll, onboarding, employee engagement, PF, ESIC, labour law, training, HRMS, NABH"],
+  [/market|sales|business dev|referral/i, "referral marketing, corporate tie-ups, doctor engagement, camps, branding, digital marketing, lead generation, CRM"],
+  [/pharma/i, "dispensing, inventory, drug licence, purchase, NABH, narcotics, expiry management, oncology"],
+  [/front|reception|patient|call/i, "patient coordination, appointments, HIS, admission, discharge process, customer service, billing, grievance handling"],
+  [/quality|nabh/i, "NABH, JCI, internal audit, patient safety, SOP, infection control, CAPA, documentation"],
+  [/doctor|oncolog|surgeon|medical officer|rmo|physician/i, "oncology, MBBS, MD, ICU, OPD, emergency, critical care, clinical research, NABH"],
+  [/admin|operation|manager|head/i, "hospital operations, NABH, vendor management, team management, MIS, patient experience, SOP, budgeting"]
+];
+const builtIn = t => list((WORDS.find(([re]) => re.test(t)) || [, ""])[1]);
+const sameWord = (a, b) => a.toLowerCase() === b.toLowerCase();
+
+// Re-scores everyone when the scoring fields change
+function applyScoring() {
+  ["titles", "areas", "years", "skills", "avoid"].forEach(k => conf[k] = $(k).value.trim());
+  persist(); rescore(); draw();
+}
+function showWords(words, ai) {
+  $("ideas").hidden = !words.length;
+  $("ideasBy").textContent = ai ? "AI suggestions for this role. Choose the ones that matter." : "Common words for this role. Choose the ones that matter.";
+  $("ideaList").replaceChildren(...words.map(w => {
+    const b = el("button", { className: "idea", textContent: w });
+    const mark = () => b.setAttribute("aria-pressed", list($("skills").value).some(x => sameWord(x, w)));
+    b.onclick = () => {
+      const now = list($("skills").value);
+      $("skills").value = (now.some(x => sameWord(x, w)) ? now.filter(x => !sameWord(x, w)) : [...now, w]).join(", ");
+      mark(); applyScoring();
+    };
+    mark(); b.mark = mark; return b;
+  }));
+}
+const markWords = () => [...$("ideaList").children].forEach(b => b.mark());
+
+const asked = new Map();
+let waiting = 0;
+async function suggest() {
+  const titles = list($("titles").value).join(", ").slice(0, 200);
+  const known = asked.get(titles);
+  showWords(known || builtIn(titles), !!known);
+  if (known || !titles || !SHARED || !conf.key) return;
+  try {
+    const r = await fetch("/api/suggest", { method: "POST", headers: { "Content-Type": "application/json", "X-Team-Password": conf.key }, body: JSON.stringify({ titles }) });
+    const words = r.ok ? (await r.json()).words : [];
+    if (!words.length) return;
+    asked.set(titles, words);
+    // Ignore the answer if the titles changed meanwhile
+    if (titles === list($("titles").value).join(", ").slice(0, 200)) showWords(words, true);
+  } catch { /* the built-in words stay */ }
+}
+$("titles").addEventListener("input", () => { clearTimeout(waiting); waiting = setTimeout(suggest, 900); });
+$("skills").addEventListener("input", markWords);
+["titles", "areas", "years", "skills", "avoid"].forEach(k => $(k).addEventListener("change", applyScoring));
+suggest();
+
 // Short tour: opens by itself on the first visit only
 const TOUR = [
-  ["#searchPanel", "Say who you need", "Enter the role, job titles and areas. Only the fields marked * are needed."],
+  ["#searchPanel", "Say who you need", "Enter the role, job titles and areas. Then choose words that should raise the score."],
   ["#go", "Begin the search", "This looks for public LinkedIn profiles on Google. It usually takes under a minute."],
   ["#review", "See who fits", "People appear here, best match first. Open Personal invite under a name to copy a message for them."],
   ["[data-tab=contact]", "Follow up", "After you send an invite, the person moves here. Send the booking link once they accept."],
