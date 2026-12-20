@@ -180,21 +180,11 @@ details[open]>summary{margin-bottom:12px}
 <div style="margin-top:16px"><button class="b main big" id="go">Begin search</button><span class="hint" id="cost"></span></div>
 <div id="track" hidden><div id="bar"></div></div>
 </div>
-<div class="panel">
-<details><summary>Add a person yourself</summary>
-<p class="hint" style="margin-bottom:12px">For a referral, or a profile you found on LinkedIn. They get a score and an invite like everyone else.</p>
-<div class="stack">
-<label>Name<i class="req">*</i><input id="mName" aria-required="true"></label>
-<label>LinkedIn profile link<i class="req">*</i><input id="mUrl" aria-required="true" placeholder="https://www.linkedin.com/in/..."></label>
-<label>Current job and experience<input id="mText"></label>
-<button class="b" id="mAdd">Add person</button>
-</div></details>
-</div>
 </div>
 
 <div id="review">
 <div class="head" style="margin-bottom:14px"><div><h1>Results</h1><p>Scores come from a short Google preview, so open the profile before you decide.</p></div></div>
-<div class="bar2"><div class="seg" id="seg" role="group" aria-label="Show"></div><button class="b" id="csv">Download list</button></div>
+<div class="bar2"><div class="seg" id="seg" role="group" aria-label="Show"></div><div class="row" style="margin:0"><button class="b" id="clear">Clear results</button><button class="b" id="csv">Download list</button></div></div>
 <div id="reviewList"></div>
 </div>
 </div>
@@ -440,6 +430,14 @@ function invite(p) {
   return d;
 }
 
+// Clears search results. People you approved or contacted stay.
+function clearResults() {
+  const before = people, n = people.filter(p => p.status !== "approved").length;
+  people = people.filter(p => p.status === "approved"); filter = "new"; persist(); draw();
+  say(`${n} ${n === 1 ? "person" : "people"} cleared.` + (people.length ? " Approved people are still in Contact." : ""), "good");
+  $("msg").append(el("button", { textContent: "Undo", onclick: () => { people = before; persist(); draw(); say(""); } }));
+}
+
 let filter = "new";
 const FILTERS = { new: "New", approved: "Approved", rejected: "Rejected", all: "Everyone" };
 const shown = f => people.filter(p => f === "all" || p.status === f);
@@ -459,6 +457,7 @@ function drawReview() {
     b.setAttribute("aria-pressed", k === filter); return b;
   }));
   $("seg").parentElement.hidden = !people.length;
+  $("clear").disabled = !people.some(p => p.status !== "approved");
   const rows = shown(filter).sort((a, b) => b.score - a.score);
   $("reviewList").replaceChildren(...(rows.length ? rows.map((p, i) => el("article", { className: "person" },
     scoreBox(p),
@@ -467,7 +466,7 @@ function drawReview() {
         ...(p.status !== "approved" ? [btn("Approve", () => decide(p, "approved", i))] : []),
         ...(p.status !== "rejected" ? [btn(p.status === "approved" ? "Remove" : "Reject", () => decide(p, "rejected", i))] : []))))
   )) : [!people.length ? empty("Your results will appear here", "Fill in the form and choose Begin search. The best matches come first, each with an invite ready to copy.")
-      : filter === "new" ? empty("All reviewed", "You have gone through everyone. Contact the people you approved.", "Go to Contact", () => open_("contact"))
+      : filter === "new" ? empty("No new people", "Begin a search to find more, or contact the people you approved.", "Go to Contact", () => open_("contact"))
       : empty("No one here", "Approve or reject people and they will appear in this list.")]));
 }
 
@@ -553,14 +552,7 @@ $("wipe").onclick = () => {
   localStorage.removeItem("hiring.conf"); localStorage.removeItem("hiring.people");
   conf = Object.assign({}, DEFAULTS); people = []; useLink(); fillForm(); showCost(); draw(); say("All data deleted.", "good");
 };
-$("mAdd").onclick = () => {
-  readForm();
-  const name = $("mName").value.trim();
-  if (!filled(["mName", "mUrl"])) return;
-  if (!profileLink($("mUrl").value.trim())) return say("Enter a full LinkedIn profile link, like https://www.linkedin.com/in/name", "bad");
-  if (!add(name, $("mText").value.trim(), $("mUrl").value.trim(), "")) return say("This person is already in your list.", "bad");
-  persist(); ["mName", "mUrl", "mText"].forEach(i => $(i).value = ""); draw(); say(name + " added to the results.", "good");
-};
+$("clear").onclick = clearResults;
 
 // Short tour: opens by itself on the first visit only
 const TOUR = [
