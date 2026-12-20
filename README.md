@@ -2,25 +2,26 @@
 
 Find candidates from Google results, review them, and contact them on LinkedIn by hand.
 
-## Put it online
+## Host on Vercel (for sharing)
 
-1. Create a new public repository on GitHub.
-2. Choose **Add file > Upload files**, then upload `index.html` and `README.md`.
-3. Go to **Settings > Pages**. Under **Branch**, choose `main` and save.
-4. After a minute or two, GitHub shows your link on the same page.
+1. Log in at vercel.com with GitHub and import this repository.
+2. Before you deploy, add two Environment Variables:
+   - `SERPER_KEY`: your Serper API key
+   - `TEAM_PASSWORD`: a new password of at least 16 characters
+3. Deploy, then share the link and the password only with people who should search.
+
+If you change a variable later, redeploy for it to take effect.
 
 ## First use
 
-1. Open the link and go to **Settings**.
-2. Add your Serper API key (free account at serper.dev), booking link, company name and your name.
-3. Save.
+Open the link, go to **Settings**, add the team password, booking link, company name and your name, then save.
 
-Each person who uses the link adds their own key and sees only their own list.
+On the GitHub Pages version there is no backend, so each person adds their own Serper key instead.
 
 ## Keep private
 
-- Never upload an API key or a candidate list to this repository.
-- The key and candidates are saved only in your browser. On a shared computer, use **Delete all data from this browser** when you finish.
+- Never upload an API key, password or candidate list to this repository.
+- Candidates are saved only in your browser, and each person has their own list. On a shared computer, use **Delete all data from this browser** when you finish.
 - Clearing browser data also deletes the list, so download the CSV regularly.
 
 ## Limits
