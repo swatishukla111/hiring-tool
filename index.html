@@ -92,6 +92,9 @@ h3{margin:0 0 10px;font-size:16px;font-weight:650;letter-spacing:-.01em}
 .seg button{border:0;background:none;padding:6px 12px;border-radius:7px;color:var(--soft);font-weight:600;font-size:14px}
 .seg button[aria-pressed=true]{background:#fff;color:var(--accent-d)}
 .seg span{font-weight:400;margin-left:5px}
+#nearRow{display:flex;align-items:center;gap:6px 14px;flex-wrap:wrap;margin:0 0 12px}
+#nearRow label{display:flex;align-items:center;gap:8px;cursor:pointer}
+#near{width:18px;height:18px;margin:0;accent-color:var(--accent)}
 #areaHint{margin:0 0 14px;font-size:14px;color:var(--soft)}
 #areaGo{border:0;background:none;padding:0;color:var(--accent-d);font-weight:600;text-decoration:underline;text-underline-offset:3px}
 #reviewList{background:#fff;border:1px solid var(--line);border-radius:12px}
@@ -202,6 +205,7 @@ h3{margin:0 0 10px;font-size:16px;font-weight:650;letter-spacing:-.01em}
 <div id="review">
 <div class="head" style="margin-bottom:14px"><div><h1>Results</h1><p>Scores come from a short Google preview, so open the profile before you decide.</p></div></div>
 <div class="bar2"><div class="seg" id="seg" role="group" aria-label="Show"></div><div class="row" style="margin:0"><button class="b" id="clear">Clear results</button><button class="b" id="csv">Download list</button></div></div>
+<div id="nearRow"><label><input type="checkbox" id="near"> Only people in my areas</label><span class="hint" id="nearText"></span></div>
 <p id="areaHint" hidden><span id="areaText"></span> <button id="areaGo"></button></p>
 <div id="reviewList"></div>
 </div>
@@ -367,7 +371,7 @@ function add(name, title, url, text) {
   return true;
 }
 const queries = () => list($("titles").value).flatMap(t => areaList($("areas").value).map(a => `site:linkedin.com/in "${t.replace(/"/g, "")}" hospital ${a}`));
-const showCost = () => { $("cost").textContent = "This will use " + queries().length + " Serper searches."; };
+const showCost = () => { $("cost").textContent = "This will use " + queries().length + " searches, plus up to 20 to find locations."; };
 
 async function search() {
   if (!filled(["role", "titles", "areas"])) return;
@@ -396,6 +400,8 @@ async function search() {
   }
   persist(); $("go").disabled = false; $("track").hidden = true;
   if (found) filter = "new"; draw(); if (innerWidth <= 1040) $("review").scrollIntoView();
+  const intro = `${found} new people found. `;
+  if (!error && needArea().length) return findAreas(intro);
   say(`${found} new people found in ${done} searches.` + (error ? " Stopped early. " + error : ""), error ? "bad" : "good");
 }
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
@@ -466,6 +472,10 @@ function clearResults() {
 
 let filter = "new";
 const FILTERS = { new: "New", approved: "Approved", rejected: "Rejected", all: "Everyone" };
+// People outside the areas, or with no location, stay in the list but are hidden until asked for
+let near = load("hiring.near", "on") !== "off";
+const setNear = v => { near = v; localStorage.setItem("hiring.near", JSON.stringify(v ? "on" : "off")); drawReview(); };
+const visible = f => near && f === "new" ? shown(f).filter(p => p.area) : shown(f);
 const shown = f => people.filter(p => f === "all" || p.status === f);
 
 function decide(p, status, i) {
@@ -479,12 +489,15 @@ function decide(p, status, i) {
 
 function drawReview() {
   $("seg").replaceChildren(...Object.entries(FILTERS).map(([k, t]) => {
-    const b = el("button", { textContent: t, onclick: () => { filter = k; drawReview(); $("seg").querySelector("[aria-pressed=true]").focus(); } }, el("span", { textContent: shown(k).length }));
+    const b = el("button", { textContent: t, onclick: () => { filter = k; drawReview(); $("seg").querySelector("[aria-pressed=true]").focus(); } }, el("span", { textContent: visible(k).length }));
     b.setAttribute("aria-pressed", k === filter); return b;
   }));
   $("seg").parentElement.hidden = !people.length;
   $("clear").disabled = !people.some(p => p.status !== "approved");
-  const rows = shown(filter).sort((a, b) => b.score - a.score);
+  const away = shown("new").filter(p => !p.area), unknown = away.filter(p => p.why.includes("Area not shown")).length, other = away.length - unknown;
+  $("near").checked = near; $("nearRow").hidden = filter !== "new" || !people.length;
+  $("nearText").textContent = near && away.length ? away.length + " hidden: " + [other && other + " elsewhere", unknown && unknown + " with no location on Google"].filter(Boolean).join(", ") : "";
+  const rows = visible(filter).sort((a, b) => b.score - a.score);
   $("reviewList").replaceChildren(...(rows.length ? rows.map((p, i) => el("article", { className: "person" },
     scoreBox(p),
     el("div", {}, link(p), el("p", { className: "job", textContent: headline(p) }), el("p", { className: "snip", textContent: p.text }), el("div", { className: "chips" }, ...p.why.map(chip)),
@@ -492,6 +505,7 @@ function drawReview() {
         ...(p.status !== "approved" ? [btn("Approve", () => decide(p, "approved", i))] : []),
         ...(p.status !== "rejected" ? [btn(p.status === "approved" ? "Remove" : "Reject", () => decide(p, "rejected", i))] : []))))
   )) : [!people.length ? empty("Your results will appear here", "Fill in the form and choose Begin search. The best matches come first, each with an invite ready to copy.")
+      : filter === "new" && away.length ? empty("No one in your areas yet", "People were found, but they are elsewhere or Google shows no location for them.", "Show them anyway", () => setNear(false))
       : filter === "new" ? empty("No new people", "Begin a search to find more, or contact the people you approved.", "Go to Contact", () => open_("contact"))
       : empty("No one here", "Approve or reject people and they will appear in this list.")]));
 }
@@ -558,21 +572,22 @@ function whereFrom(snippet) {
   return loc || placeIn(snippet);
 }
 
-const needArea = () => people.filter(p => p.status !== "rejected" && !p.where && !p.checked && p.why.includes("Area not shown")).sort((a, b) => b.score - a.score).slice(0, 20);
+// Includes people whose only place comes from an old job
+const needArea = () => people.filter(p => p.status !== "rejected" && !p.where && !p.checked && (p.why.includes("Area not shown") || (!p.area && !/Location:/.test(p.text)))).sort((a, b) => b.score - a.score).slice(0, 20);
 let checking = false;
 function drawAreaHint() {
   const n = needArea().length;
   $("areaHint").hidden = !n || checking;
-  $("areaText").textContent = n === 1 ? "1 person has no area shown." : `${n}${n === 20 ? " or more" : ""} people have no area shown.`;
-  $("areaGo").textContent = `Find ${n === 1 ? "the area" : "areas"} (uses ${n} ${n === 1 ? "search" : "searches"})`;
+  $("areaText").textContent = n === 1 ? "1 person's location is not confirmed." : `${n}${n === 20 ? " or more" : ""} people's locations are not confirmed.`;
+  $("areaGo").textContent = `Find ${n === 1 ? "it" : "them"} (uses ${n} ${n === 1 ? "search" : "searches"})`;
 }
 
-async function findAreas() {
+async function findAreas(intro = "") {
   if (checking) return;
   if (!conf.key) return say(SHARED ? "Please open the full link you were sent. This one is incomplete." : "Add your Serper API key first, then save.", "bad");
   const todo = needArea(), total = todo.length;
   let done = 0, found = 0, error = "";
-  checking = true; drawAreaHint(); say(`Checking areas: 0 of ${total}...`);
+  checking = true; $("go").disabled = true; drawAreaHint(); say(`${intro}Checking locations: 0 of ${total}...`);
   const worker = async () => {
     while (todo.length && !error) {
       const p = todo.shift();
@@ -589,15 +604,15 @@ async function findAreas() {
         const hit = same.find(s => /Location:/.test(s) && whereFrom(s)) || same.find(whereFrom);
         if (hit) { p.where = whereFrom(hit); p.links = hit.match(/\d+\+?\s+connections?\b/i)?.[0] || ""; found++; }
       } catch { error = "Could not reach the search service. Check the internet connection."; break; }
-      done++; say(`Checking areas: ${done} of ${total}...`);
+      done++; say(`${intro}Checking locations: ${done} of ${total}...`);
     }
   };
   await Promise.all([worker(), worker(), worker(), worker()]);
-  checking = false; rescore(); persist(); draw();
+  checking = false; $("go").disabled = false; rescore(); persist(); draw();
   const rest = done - found;
-  say(error ? "Stopped early. " + error : `Found the area for ${found} of ${done}.` + (rest ? " For the rest, open the profile." : ""), error ? "bad" : "good");
+  say(intro + (error ? "Stopped early. " + error : `Found the location for ${found} of ${done}.` + (rest ? " Google has none for the rest." : "")), error ? "bad" : "good");
 }
-$("areaGo").onclick = findAreas;
+$("areaGo").onclick = () => findAreas();
 drawAreaHint();
 
 function open_(t) {
@@ -608,8 +623,8 @@ function open_(t) {
 
 function csv() {
   const cell = v => { v = String(v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
-  const rows = [["Name", "Title", "Score", "Reasons", "Review", "Contact status", "Profile"],
-    ...people.map(p => [p.name, p.title, p.score, p.why.join("; "), p.status, STAGES[p.stage], p.url])];
+  const rows = [["Name", "Title", "Score", "Location", "Reasons", "Review", "Contact status", "Profile"],
+    ...people.map(p => [p.name, p.title, p.score, p.area || p.where || "", p.why.join("; "), p.status, STAGES[p.stage], p.url])];
   const a = el("a", { href: URL.createObjectURL(new Blob(["\ufeff" + rows.map(r => r.map(cell).join(",")).join("\r\n")], { type: "text/csv" })), download: "candidates.csv" });
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
@@ -639,6 +654,7 @@ $("wipe").onclick = () => {
   conf = Object.assign({}, DEFAULTS); people = []; useLink(); fillForm(); showCost(); draw(); say("All data deleted.", "good");
 };
 $("clear").onclick = clearResults;
+$("near").onchange = e => setNear(e.target.checked);
 
 // Built-in suggestions, used until the AI answers or when it is not available
 const WORDS = [
