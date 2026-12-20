@@ -290,6 +290,10 @@ function namedHospital(text) {
   const re = new RegExp("([\\p{L}\\d.'&]+)[\\s-]+(?:" + KIND + "[\\s-]+)*hospitals?\\b(?!\\s*(?:operations?|administrat|functioning|experience|revenue|management|coordination|industry|and health))", "giu");
   return [...text.matchAll(re)].some(m => !PLAIN.has(m[1].toLowerCase()) && !new RegExp("^" + KIND + "$", "i").test(m[1]) && /\p{L}/u.test(m[1]));
 }
+// Areas can be separated by commas, slashes, semicolons, "and" or "&"
+const areaList = s => s.split(/[,;\/|\n]|\s&\s|\sand\s/i).map(x => x.trim()).filter(Boolean);
+// The place written in the preview, such as "Mumbai, Maharashtra, India" or "Location: Agra"
+const placeIn = text => (text.match(/(\p{Lu}\p{L}+(?: \p{Lu}\p{L}+){0,2}), \p{Lu}[\p{L} ]+, India\b/u) || text.match(/Location:\s*(\p{Lu}\p{L}+(?: \p{Lu}\p{L}+){0,2})/u) || [])[1] || "";
 // Some profiles show only a pincode
 function pinArea(text, areas) {
   const pin = text.match(/Location:\s*(400\d{3})\b/i)?.[1];
@@ -300,7 +304,7 @@ function pinArea(text, areas) {
 
 function score(text, c, title = text) {
   let n = 0; const why = [];
-  const titles = list(c.titles), areas = list(c.areas).sort((a, b) => b.length - a.length);
+  const titles = list(c.titles), areas = areaList(c.areas).sort((a, b) => b.length - a.length);
   const now = titles.find(t => has(title, t)), any = titles.find(t => has(text, t));
   const words = [...new Set(titles.join(" ").toLowerCase().split(/[\s-]+/))].filter(w => !GENERIC.has(w));
   const part = words.find(w => has(text, w));
@@ -315,7 +319,8 @@ function score(text, c, title = text) {
   else why.push("No hospital seen");
 
   const area = areas.find(a => has(text, a)) || pinArea(text, areas);
-  if (area) { n += 15; why.push(area); } else why.push("Area not shown");
+  const place = placeIn(text);
+  if (area) { n += 15; why.push(area); } else why.push(place ? place + " is not in your Areas" : "Area not shown");
 
   const yrs = [...text.matchAll(/(\d{1,2})\s*\+?\s*(?:years?|yrs?)\b/gi)].map(m => +m[1]).filter(y => y <= 45);
   const max = yrs.length ? Math.max(...yrs) : null, enough = max !== null && max >= +c.years;
@@ -356,7 +361,7 @@ function add(name, title, url, text) {
   people.push({ url: link, name, title, text, role: conf.role, status: "new", stage: "", ...score(title + " " + text, conf, title) });
   return true;
 }
-const queries = () => list($("titles").value).flatMap(t => list($("areas").value).map(a => `site:linkedin.com/in "${t.replace(/"/g, "")}" hospital ${a}`));
+const queries = () => list($("titles").value).flatMap(t => areaList($("areas").value).map(a => `site:linkedin.com/in "${t.replace(/"/g, "")}" hospital ${a}`));
 const showCost = () => { $("cost").textContent = "This will use " + queries().length + " Serper searches."; };
 
 async function search() {
@@ -413,7 +418,7 @@ function scoreBox(p) {
 }
 function chip(w) {
   const [cls, mark] = /^(No hospital|Hospital not|Title not|Area not|Experience not)/.test(w) ? ["none", "?"]
-    : /^(Mentions only|Only |Lowered for)/.test(w) ? ["neg", "!"] : /partly/.test(w) ? ["half", "~"] : ["", "✓"];
+    : /^(Mentions only|Only |Lowered for)/.test(w) ? ["neg", "!"] : /partly|is not in your Areas$/.test(w) ? ["half", "~"] : ["", "✓"];
   return el("span", { className: "chip " + cls, textContent: mark + " " + w });
 }
 // Text box for the first message. Edits are kept for that person.
@@ -492,7 +497,7 @@ function firstName(n) {
   return /^dr\.?$/i.test(w[0]) && w[1] ? "Dr. " + nice(w[1]) : nice(w[0] || "");
 }
 const fill = (t, p) => {
-  const v = { name: firstName(p.name), role: p.role, area: p.area || list(conf.areas)[0] || "", company: conf.company, sender: conf.sender, link: conf.booking };
+  const v = { name: firstName(p.name), role: p.role, area: p.area || areaList(conf.areas)[0] || "", company: conf.company, sender: conf.sender, link: conf.booking };
   return t.replace(/\{(\w+)\}/g, (m, k) => k in v ? v[k] : m);
 };
 async function openCopy(p, text) {
