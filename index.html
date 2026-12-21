@@ -135,6 +135,17 @@ h3{margin:0 0 10px;font-size:16px;font-weight:650;letter-spacing:-.01em}
 .how{margin:0 0 12px;padding-left:20px;display:grid;gap:6px;max-width:75ch}
 .tick{display:flex;align-items:center;gap:8px;font-weight:500;cursor:pointer}
 .tick input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
+.panelHead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.link{border:0;background:none;padding:0;color:var(--accent-d);font-weight:600;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+
+/* Picture guide for Recruiter InMail */
+#guide{position:fixed;inset:0;z-index:10;background:#231b3673;display:grid;place-items:center;padding:12px}
+.gbox{background:#fff;border-radius:14px;width:min(560px,100%);max-height:100%;overflow:auto;padding:22px;box-shadow:0 14px 40px #35206b40}
+.gpic{background:var(--tint);border-radius:10px;margin-bottom:14px}
+.gpic svg{display:block;width:100%;height:auto}
+.gbox p{color:var(--soft);margin:4px 0 6px}
+.gbox .row{margin-top:14px}
+.gbox .plain{border:0;background:none;color:var(--soft);text-decoration:underline;padding:8px 0;margin-right:auto}
 
 /* Tour */
 #tour{position:fixed;z-index:9;width:300px;max-width:calc(100vw - 24px);background:#fff;border:1px solid var(--edge);border-radius:12px;padding:18px;box-shadow:0 10px 32px #35206b33}
@@ -249,6 +260,15 @@ h3{margin:0 0 10px;font-size:16px;font-weight:650;letter-spacing:-.01em}
 <div class="row" style="margin-top:0"><button class="b main big" id="save">Save settings</button><button class="b danger push" id="wipe">Delete all data from this browser</button></div>
 </section>
 </main>
+<div id="guide" role="dialog" aria-modal="true" aria-labelledby="guideHead" hidden>
+<div class="gbox">
+<div class="gpic" id="guidePic"></div>
+<span class="hint" id="guideStep"></span>
+<h2 id="guideHead"></h2><p id="guideText"></p>
+<p class="hint">Pictures are simple drawings. LinkedIn's screens may look a little different.</p>
+<div class="row"><button class="b plain" id="guideClose">Close</button><button class="b" id="guideBack">Back</button><button class="b main" id="guideNext"></button></div>
+</div>
+</div>
 <div id="tour" role="dialog" aria-labelledby="tourHead" tabindex="-1" hidden>
 <span class="hint" id="tourStep"></span>
 <h2 id="tourHead"></h2><p id="tourText"></p>
@@ -560,7 +580,49 @@ const REACHED = { "": 0, note: 1, inmail: 2, message: 2, booked: 3, no: 0 };
 // How people are contacted: connection request, or InMail sent in bulk from LinkedIn Recruiter
 const WAYS = { note: "Connection request", inmail: "Recruiter InMail" };
 let way = load("hiring.way", "note");
-const setWay = v => { way = v; localStorage.setItem("hiring.way", JSON.stringify(v)); drawContact(); };
+const setWay = v => {
+  way = v; localStorage.setItem("hiring.way", JSON.stringify(v)); drawContact();
+  if (v === "inmail" && !localStorage.getItem("hiring.guide")) openGuide();
+};
+
+// Picture guide: simple drawings of each InMail step
+const R = (x, y, w, h, fill = "#fff", line = "#e3dbf2", r = 8) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="${line}" stroke-width="1.5"/>`;
+const T = (x, y, t, more = "") => `<text x="${x}" y="${y}" ${/font-size/.test(more) ? "" : 'font-size="14"'} ${/fill=/.test(more) ? "" : 'fill="#231b36"'} ${more}>${t}</text>`;
+const BOX = (x, y) => R(x, y, 20, 20, "#6a4bc0", "none", 5) + `<path d="M${x + 5} ${y + 10} l4 4 l7 -8" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+const BAR = (x, y, w) => R(x, y, w, 10, "#e3dbf2", "none", 5);
+const HAND = (x, y) => `<path transform="translate(${x} ${y})" d="M0 0 L0 22 L6 16 L11 27 L15 25 L10 14 L18 14 Z" fill="#231b36" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/>`;
+const SVG = s => `<svg viewBox="0 0 480 270" role="img" aria-hidden="true" font-family="Hanken Grotesk, Segoe UI, sans-serif">${s}</svg>`;
+const GUIDE = [
+  [SVG(T(90, 92, "Contact tab", 'fill="#5f5674" font-size="13"') + R(90, 105, 300, 56, "#ece5fb", "none", 12) + T(169, 138, "Connection request", 'text-anchor="middle" fill="#5f5674"')
+    + R(244, 113, 138, 40, "#fff", "#6a4bc0") + T(313, 138, "Recruiter InMail", 'text-anchor="middle" fill="#513699" font-weight="600"') + HAND(368, 142)),
+    "Switch to Recruiter InMail", "In the Contact tab, choose Recruiter InMail at the top. Everyone you approved is listed below it."],
+  [SVG(T(240, 30, "In LinkedIn Recruiter", 'text-anchor="middle" fill="#5f5674" font-size="13"') + R(110, 42, 260, 200) + `<circle cx="240" cy="92" r="28" fill="#f0eafc"/>`
+    + BAR(180, 132, 120) + BAR(200, 152, 80) + R(165, 184, 150, 36, "#6a4bc0", "none", 18) + T(240, 207, "Save to project", 'text-anchor="middle" fill="#fff" font-weight="600"') + HAND(304, 210)),
+    "Save each person to a project", "Choose Open in LinkedIn. On their profile in LinkedIn Recruiter, choose Save to project. Use the same project for everyone you want to message."],
+  [SVG(T(60, 70, "Hiring Tool", 'fill="#5f5674" font-size="13"') + R(60, 82, 360, 110) + T(84, 114, "Priya Shah", 'font-weight="600" font-size="16"') + T(84, 136, "TPA Manager", 'fill="#5f5674"')
+    + BOX(84, 154) + T(114, 169, "Added to Recruiter project") + HAND(96, 168)),
+    "Tick them off here", "Back in this tool, tick Added to Recruiter project for each person you saved. The tool counts how many are ready."],
+  [SVG(R(60, 30, 130, 36) + T(125, 53, "Copy subject", 'text-anchor="middle" font-weight="600"') + R(200, 30, 140, 36, "#fff", "#6a4bc0") + T(270, 53, "Copy message", 'text-anchor="middle" font-weight="600" fill="#513699"') + HAND(328, 56)
+    + R(60, 84, 360, 160) + T(80, 114, "Hi") + R(100, 98, 98, 24, "#fcf1da", "#855200", 5) + T(106, 114, "[First name],", 'fill="#855200" font-weight="600"')
+    + BAR(80, 134, 300) + BAR(80, 154, 260) + BAR(80, 174, 280) + T(80, 226, "Replace [First name] with Recruiter's first-name field", 'fill="#855200" font-size="13"')),
+    "Make your message template once", "Choose Copy subject and Copy message, then save them as a template in Recruiter. Replace [First name] with Recruiter's first-name field so each person sees their own name."],
+  [SVG(T(60, 36, "Recruiter project: TPA Manager", 'fill="#5f5674" font-size="13"') + [0, 1, 2].map(i => R(60, 50 + i * 46, 360, 38) + BOX(74, 59 + i * 46) + BAR(106, 64 + i * 46, 140 + i * 30)).join("")
+    + R(290, 198, 130, 38, "#6a4bc0", "none", 19) + T(355, 222, "Send InMail", 'text-anchor="middle" fill="#fff" font-weight="600"') + HAND(404, 226)),
+    "Send to everyone at once", "Open the project in Recruiter, select everyone and send the InMail with your template. One send reaches all of them."],
+  [SVG(R(130, 40, 220, 44, "#6a4bc0", "none", 8) + T(240, 67, "Mark 3 as InMail sent", 'text-anchor="middle" fill="#fff" font-weight="600"') + HAND(336, 72)
+    + R(100, 112, 280, 110) + T(122, 142, "Priya Shah", 'font-weight="600" font-size="16"') + R(122, 156, 104, 26, "#f0eafc", "none", 13) + T(174, 174, "InMail sent", 'text-anchor="middle" fill="#513699" font-weight="600" font-size="13"')
+    + R(250, 156, 108, 34) + T(304, 178, "They booked", 'text-anchor="middle" font-weight="600" font-size="13"') + BAR(122, 200, 120)),
+    "Mark them as sent", "Come back to this tool and choose Mark as InMail sent. When someone books a time, choose They booked."]
+];
+let gstep = 0, gfrom = null;
+function showGuide(n) {
+  gstep = n; const [pic, head, text] = GUIDE[n];
+  $("guidePic").innerHTML = pic; $("guideHead").textContent = head; $("guideText").textContent = text;
+  $("guideStep").textContent = `Step ${n + 1} of ${GUIDE.length}`;
+  $("guideBack").hidden = n === 0; $("guideNext").textContent = n === GUIDE.length - 1 ? "Done" : "Next";
+}
+function openGuide() { gfrom = document.activeElement; $("guide").hidden = false; showGuide(0); $("guideNext").focus(); }
+function closeGuide() { $("guide").hidden = true; localStorage.setItem("hiring.guide", "1"); gfrom?.focus?.(); }
 // One InMail for everyone: Recruiter fills in each first name, and the area is the one most of them share
 function forAll(t, group) {
   const n = {}; group.forEach(p => { if (p.area) n[p.area] = (n[p.area] || 0) + 1; });
@@ -583,7 +645,7 @@ function inmailPanel(rows) {
     $("msg").append(el("button", { textContent: "Undo", onclick: () => { before.forEach(([p, s]) => p.stage = s); persist(); draw(); say(""); } }));
   }, "main");
   mark.disabled = !ready.length;
-  return el("div", { className: "panel" }, el("h2", { textContent: "Send by Recruiter InMail" }),
+  return el("div", { className: "panel" }, el("div", { className: "panelHead" }, el("h2", { textContent: "Send by Recruiter InMail" }), el("button", { className: "link", textContent: "How InMail works, with pictures", onclick: openGuide })),
     el("ol", { className: "how" }, ...[
       "Open each person below and choose Save to project in LinkedIn Recruiter. Then tick Added to Recruiter project here.",
       "Copy the subject and message and save them as a template in Recruiter. You only need to do this once. Replace [First name] with Recruiter's first-name field.",
@@ -833,6 +895,20 @@ function showStep(n) {
   $("tourNext").textContent = n === TOUR.length - 1 ? "Start searching" : "Next";
   $("tour").hidden = false; placeTour(); $("tourNext").focus({ preventScroll: true });
 }
+$("guideNext").onclick = () => gstep === GUIDE.length - 1 ? closeGuide() : showGuide(gstep + 1);
+$("guideBack").onclick = () => showGuide(gstep - 1);
+$("guideClose").onclick = closeGuide;
+$("guide").onclick = e => { if (e.target === $("guide")) closeGuide(); };
+addEventListener("keydown", e => {
+  if ($("guide").hidden) return;
+  if (e.key === "Escape") closeGuide();
+  else if (e.key === "ArrowRight" && gstep < GUIDE.length - 1) showGuide(gstep + 1);
+  else if (e.key === "ArrowLeft" && gstep > 0) showGuide(gstep - 1);
+  else if (e.key === "Tab") { // keep focus inside the guide
+    const f = [...$("guide").querySelectorAll("button:not([hidden])")], i = f.indexOf(document.activeElement);
+    e.preventDefault(); f[(i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus();
+  }
+});
 $("tourNext").onclick = () => showStep(step + 1);
 $("tourSkip").onclick = endTour;
 $("tourBtn").onclick = () => { open_("find"); showStep(0); };
