@@ -132,6 +132,9 @@ h3{margin:0 0 10px;font-size:16px;font-weight:650;letter-spacing:-.01em}
 .row select{width:auto;margin:0;padding:8px 10px;font-size:14px}
 .push{margin-left:auto}
 .over{color:var(--red);font-weight:600;font-size:13px}
+.how{margin:0 0 12px;padding-left:20px;display:grid;gap:6px;max-width:75ch}
+.tick{display:flex;align-items:center;gap:8px;font-weight:500;cursor:pointer}
+.tick input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
 
 /* Tour */
 #tour{position:fixed;z-index:9;width:300px;max-width:calc(100vw - 24px);background:#fff;border:1px solid var(--edge);border-radius:12px;padding:18px;box-shadow:0 10px 32px #35206b33}
@@ -213,7 +216,7 @@ h3{margin:0 0 10px;font-size:16px;font-weight:650;letter-spacing:-.01em}
 </section>
 
 <section id="contact" class="narrow" hidden>
-<div class="head"><div><h1>Contact on LinkedIn</h1><p>Send a connection request first. Once they accept, send the booking link.</p></div></div>
+<div class="head"><div><h1>Contact on LinkedIn</h1><p id="contactIntro"></p></div><div class="seg" id="way" role="group" aria-label="How you contact people"></div></div>
 <div id="contactList"></div>
 </section>
 
@@ -235,6 +238,13 @@ h3{margin:0 0 10px;font-size:16px;font-weight:650;letter-spacing:-.01em}
 <label>Message after they accept<small>Includes the booking link</small><textarea id="full" rows="14"></textarea></label>
 </div>
 <p class="hint" style="margin-top:12px">Filled in for each person: {name} {role} {area} {company} {sender} {link}</p>
+</div>
+<div class="panel">
+<h2>Recruiter InMail</h2>
+<div class="grid">
+<label>InMail subject<small>For LinkedIn Recruiter</small><input id="inmailSubject"></label>
+<label>InMail message<small>Includes the booking link. {name} becomes [First name] for Recruiter to fill in.</small><textarea id="inmail" rows="14"></textarea></label>
+</div>
 </div>
 <div class="row" style="margin-top:0"><button class="b main big" id="save">Save settings</button><button class="b danger push" id="wipe">Delete all data from this browser</button></div>
 </section>
@@ -258,7 +268,9 @@ const DEFAULTS = {
   avoid:"Insurance TPA, TPA Services, TPA Pvt, TPA of India, Insurance Brokers",
   key:"", booking:"", company:"SSO Cancer Hospitals", sender:"Rahul",
   note:"Hi {name}, we are hiring a {role} in {area} at {company}. Your experience looks relevant. Would you be open to a short talk?",
-  full:"Hi {name}, thank you for connecting.\n\nWe are hiring a {role} at {company}, {area}. I would like to tell you more about the role and hear about your experience.\n\nPlease pick a time that suits you. You can choose a phone call, Google Meet or an in-person meeting:\n{link}\n\nRegards,\n{sender}\n{company}"
+  full:"Hi {name}, thank you for connecting.\n\nWe are hiring a {role} at {company}, {area}. I would like to tell you more about the role and hear about your experience.\n\nPlease pick a time that suits you. You can choose a phone call, Google Meet or an in-person meeting:\n{link}\n\nRegards,\n{sender}\n{company}",
+  inmailSubject:"{role} role at {company}, {area}",
+  inmail:"Hi {name},\n\nWe are hiring a {role} at {company} in {area}. Your experience looks relevant, and I would like to tell you more about the role.\n\nIf you are open to a talk, please pick a time that suits you. You can choose a phone call, Google Meet or an in-person meeting:\n{link}\n\nRegards,\n{sender}\n{company}"
 };
 const FIELDS = Object.keys(DEFAULTS);
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) || d; } catch { return d; } };
@@ -541,23 +553,80 @@ async function openCopy(p, text) {
   catch { say("Could not copy. Select the text and copy it yourself.", "bad"); }
   window.open(p.url, "_blank", "noopener");
 }
-const STAGES = { "": "Not contacted", note: "Request sent", message: "Booking link sent", booked: "Booked", no: "Not interested" };
-const NEXT = { "": ["note", "I sent the request"], note: ["message", "I sent the booking link"], message: ["booked", "They booked"] };
-const REACHED = { "": 0, note: 1, message: 2, booked: 3, no: 0 };
+const STAGES = { "": "Not contacted", note: "Request sent", inmail: "InMail sent", message: "Booking link sent", booked: "Booked", no: "Not interested" };
+const NEXT = { "": ["note", "I sent the request"], note: ["message", "I sent the booking link"], message: ["booked", "They booked"], inmail: ["booked", "They booked"] };
+const REACHED = { "": 0, note: 1, inmail: 2, message: 2, booked: 3, no: 0 };
+
+// How people are contacted: connection request, or InMail sent in bulk from LinkedIn Recruiter
+const WAYS = { note: "Connection request", inmail: "Recruiter InMail" };
+let way = load("hiring.way", "note");
+const setWay = v => { way = v; localStorage.setItem("hiring.way", JSON.stringify(v)); drawContact(); };
+// One InMail for everyone: Recruiter fills in each first name, and the area is the one most of them share
+function forAll(t, group) {
+  const n = {}; group.forEach(p => { if (p.area) n[p.area] = (n[p.area] || 0) + 1; });
+  const area = Object.keys(n).sort((a, b) => n[b] - n[a])[0] || "";
+  return fill(t.replace(/\{name\}/g, "[First name]"), { name: "", role: conf.role, area });
+}
+async function copyText(text, what) {
+  try { await navigator.clipboard.writeText(text); say(what + " copied. Paste it in LinkedIn Recruiter.", "good"); }
+  catch { say("Could not copy. Open Settings and copy it from there.", "bad"); }
+}
+function inmailPanel(rows) {
+  const waiting = rows.filter(p => p.stage === ""), ready = waiting.filter(p => p.saved), group = ready.length ? ready : waiting;
+  const sub = btn("Copy subject", () => copyText(forAll(conf.inmailSubject, group), "Subject"));
+  const body = btn("Copy message", () => copyText(forAll(conf.inmail, group), "Message"));
+  sub.disabled = !conf.inmailSubject; body.disabled = !conf.inmail || lacks(conf.inmail);
+  const mark = btn(`Mark ${ready.length} as InMail sent`, () => {
+    const before = ready.map(p => [p, p.stage]);
+    ready.forEach(p => p.stage = "inmail"); persist(); draw();
+    say(`${ready.length} marked as InMail sent.`, "good");
+    $("msg").append(el("button", { textContent: "Undo", onclick: () => { before.forEach(([p, s]) => p.stage = s); persist(); draw(); say(""); } }));
+  }, "main");
+  mark.disabled = !ready.length;
+  return el("div", { className: "panel" }, el("h2", { textContent: "Send by Recruiter InMail" }),
+    el("ol", { className: "how" }, ...[
+      "Open each person below and choose Save to project in LinkedIn Recruiter. Then tick Added to Recruiter project here.",
+      "Copy the subject and message and save them as a template in Recruiter. You only need to do this once. Replace [First name] with Recruiter's first-name field.",
+      "In the Recruiter project, select everyone and send the InMail.",
+      "Come back here and mark them as sent."
+    ].map(t => el("li", { textContent: t }))),
+    el("p", { className: "hint", textContent: `${ready.length} of ${waiting.length} added to a Recruiter project.` }),
+    el("div", { className: "row" }, sub, body, el("span", { className: "push" }, mark)));
+}
 
 function drawContact() {
+  $("way").replaceChildren(...Object.entries(WAYS).map(([k, t]) => {
+    const b = el("button", { textContent: t, onclick: () => { setWay(k); $("way").querySelector("[aria-pressed=true]").focus(); } });
+    b.setAttribute("aria-pressed", k === way); return b;
+  }));
+  $("contactIntro").textContent = way === "inmail" ? "Add people to a Recruiter project, then send one InMail to all of them." : "Send a connection request first. Once they accept, send the booking link.";
   const rows = people.filter(p => p.status === "approved").sort((a, b) => isClosed(a) - isClosed(b) || b.score - a.score);
   const out = missing().length && rows.length ? [el("div", { className: "panel todo" }, el("strong", { textContent: conf.company && conf.sender ? "Add your booking link before you send the second message." : "Add your hospital name, your name and booking link." }), btn("Open Settings", () => open_("settings")))] : [];
   if (!rows.length) out.push(el("div", { className: "panel" }, empty("No one to contact yet", "People you approve or invite will appear here, with the next message ready.", "Find people", () => open_("find"))));
+  if (way === "inmail" && rows.some(p => p.stage === "")) out.push(inmailPanel(rows));
   for (const p of rows) {
     const second = p.stage !== "", closed = isClosed(p);
+    const sel = el("select", { onchange: e => set(p, "stage", e.target.value) }, ...Object.entries(STAGES).map(([v, t]) => el("option", { value: v, textContent: t })));
+    sel.value = p.stage; sel.setAttribute("aria-label", "Status for " + p.name);
+    const steps = el("ol", { className: "steps" }, ...["Invite", "Booking link", "Booked"].map((t, i) => el("li", { className: i < REACHED[p.stage] ? "on" : "", textContent: t })));
+    const top = el("div", { className: "top" }, el("div", {}, link(p), el("p", { className: "hint", textContent: headline(p) })), ...(p.stage === "no" || p.stage === "" ? [] : [steps]));
+    if (way === "inmail" && p.stage === "") {
+      const tick = el("input", { type: "checkbox", checked: !!p.saved, onchange: e => set(p, "saved", e.target.checked) });
+      out.push(el("article", { className: "panel" }, top,
+        el("div", { className: "row", style: "margin-top:0" },
+          el("a", { href: p.url, target: "_blank", rel: "noopener noreferrer", className: "b", textContent: "Open in LinkedIn" }),
+          el("label", { className: "tick" }, tick, "Added to Recruiter project"), el("label", { className: "push" }, sel))));
+      continue;
+    }
+    if (p.stage === "inmail") {
+      out.push(el("article", { className: "panel" }, top,
+        el("div", { className: "row", style: "margin-top:0" }, el("strong", { className: "hint", textContent: "InMail sent with the booking link" }), btn(NEXT.inmail[1], () => set(p, "stage", NEXT.inmail[0])), el("label", { className: "push" }, sel))));
+      continue;
+    }
     let parts;
     if (second) { const t = el("textarea", { value: fill(conf.full, p), className: "fit" }); t.setAttribute("aria-label", "Message for " + p.name); parts = [t]; }
     else parts = noteBox(p);
-    const sel = el("select", { onchange: e => set(p, "stage", e.target.value) }, ...Object.entries(STAGES).map(([v, t]) => el("option", { value: v, textContent: t })));
-    sel.value = p.stage; sel.setAttribute("aria-label", "Status for " + p.name);
     const go = btn("Open & Copy", () => openCopy(p, parts[0].value), "main"); go.disabled = lacks(second ? conf.full : conf.note);
-    const steps = el("ol", { className: "steps" }, ...["Invite", "Booking link", "Booked"].map((t, i) => el("li", { className: i < REACHED[p.stage] ? "on" : "", textContent: t })));
     out.push(el("article", { className: "panel" },
       el("div", { className: "top" }, el("div", {}, link(p), el("p", { className: "hint", textContent: headline(p) })), ...(p.stage === "no" ? [] : [steps])),
       ...(closed ? [] : [el("strong", { textContent: p.stage === "message" ? "Message you sent" : second ? "Message after they accept" : "Personal invite" }), ...parts]),
