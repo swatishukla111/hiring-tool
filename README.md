@@ -10,7 +10,12 @@ Find candidates from Google results, review them, and contact them on LinkedIn b
    - `TEAM_PASSWORD`: a random access code of at least 16 letters and numbers
 3. Deploy, then share `https://your-site.vercel.app/#access=YOUR_CODE`. People who open it can search without entering anything, so send it only to those who should.
 
+   - Optional: `GEMINI_KEY` for AI skill suggestions and AI scoring
 If you change a variable later, redeploy for it to take effect.
+
+## AI scoring
+
+After each search, Google Gemini reads up to 40 new people and gives each an AI score and a one-line reason. The score shown is half keyword score and half AI score. Names and profile links are removed first: only the job title and Google's preview text are sent. On Gemini's free plan, Google may use that text to improve its AI.
 
 ## First use
 

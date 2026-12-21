@@ -108,6 +108,8 @@ h3{margin:0 0 10px;font-size:16px;font-weight:650;letter-spacing:-.01em}
 .name::after{content:" \2197";font-weight:400;font-size:14px;color:var(--soft)}
 .job{font-weight:500;margin-top:1px}
 .snip{color:var(--soft);font-size:14px;margin-top:5px;max-width:68ch;overflow-wrap:anywhere;text-wrap:pretty}
+.ai{font-size:14px;margin-top:8px;padding:7px 11px;background:var(--tint);border-radius:8px;max-width:68ch}
+.ai b{color:var(--accent-d);margin-right:4px}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .chip{font-size:13px;font-weight:500;padding:2px 9px;border-radius:6px;background:var(--tint);color:var(--accent-d)}
 .chip.none{background:none;box-shadow:inset 0 0 0 1px var(--line);color:var(--soft)}
@@ -223,7 +225,7 @@ h3{margin:0 0 10px;font-size:16px;font-weight:650;letter-spacing:-.01em}
 
 <div id="review">
 <div class="head" style="margin-bottom:14px"><div><h1>Results</h1><p>Scores come from a short Google preview, so open the profile before you decide.</p></div></div>
-<div class="bar2"><div class="seg" id="seg" role="group" aria-label="Show"></div><div class="row" style="margin:0"><button class="b" id="clear">Clear results</button><button class="b" id="csv">Download list</button></div></div>
+<div class="bar2"><div class="seg" id="seg" role="group" aria-label="Show"></div><div class="row" style="margin:0"><button class="b" id="aiGo" hidden></button><button class="b" id="clear">Clear results</button><button class="b" id="csv">Download list</button></div></div>
 <div id="nearRow"><label><input type="checkbox" id="near"> Only people in my areas</label><span class="hint" id="nearText"></span></div>
 <p id="areaHint" hidden><span id="areaText"></span> <button id="areaGo"></button></p>
 <div id="reviewList"></div>
@@ -399,6 +401,49 @@ function score(text, c, title = text, where = "", links = "") {
 // Re-score people already saved in this browser
 const rescore = () => people.forEach(p => Object.assign(p, score(p.title + " " + p.text, conf, p.title, p.where, p.links)));
 rescore();
+// The score shown: half keyword score, half AI score once the AI has read the profile
+const total = p => p.ai ? Math.round((p.score + p.ai.score) / 2) : p.score;
+
+// AI scoring. Names and profile links are removed before anything is sent.
+const AI_MAX = 40;
+let aiBusy = false;
+const hide = (s, p) => {
+  let t = s.replace(/https?:\/\/\S+/g, "");
+  for (const w of p.name.split(/\s+/).filter(w => w.length > 2 && !/^dr\.?$/i.test(w))) t = t.replace(new RegExp(w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi"), "[name]");
+  return t.trim();
+};
+const aiTodo = () => people.filter(p => p.status === "new" && !p.ai).sort((a, b) => b.score - a.score).slice(0, AI_MAX);
+async function aiCheck() {
+  if (aiBusy || !SHARED || !conf.key) return;
+  const todo = aiTodo(); if (!todo.length) return;
+  aiBusy = true; drawAiBtn();
+  const before = $("msg").textContent ? $("msg").textContent + " " : "", batches = [];
+  for (let i = 0; i < todo.length; i += 10) batches.push(todo.slice(i, i + 10));
+  let done = 0, scored = 0, failed = false;
+  say(`${before}AI is reading profiles: 0 of ${todo.length}...`);
+  const ask = async batch => {
+    try {
+      const r = await fetch("/api/assess", {
+        method: "POST", headers: { "Content-Type": "application/json", "X-Team-Password": conf.key },
+        body: JSON.stringify({ role: conf.role, titles: conf.titles, areas: conf.areas, years: conf.years, skills: conf.skills, avoid: conf.avoid,
+          items: batch.map((p, id) => ({ id, text: hide(headline(p) + ". " + p.text, p) })) })
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { failed = true; return; }
+      for (const s of d.scores || []) if (batch[s.id]) { batch[s.id].ai = { score: s.score, why: s.why }; scored++; }
+    } catch { failed = true; }
+    done += batch.length; say(`${before}AI is reading profiles: ${Math.min(done, todo.length)} of ${todo.length}...`);
+  };
+  const queue = [...batches];
+  await Promise.all([1, 2, 3].map(async () => { while (queue.length) await ask(queue.shift()); }));
+  aiBusy = false; persist(); draw();
+  say(before + (scored ? `AI scored ${scored} ${scored === 1 ? "person" : "people"}.` : "") + (failed ? " AI could not score some people, so they keep their keyword score." : ""), failed && !scored ? "bad" : "good");
+}
+function drawAiBtn() {
+  const n = aiTodo().length, b = $("aiGo");
+  b.hidden = !SHARED || !n; b.disabled = aiBusy;
+  b.textContent = aiBusy ? "AI is reading..." : `AI check (${n})`;
+}
 
 // Google sometimes gives its own link to a profile. It opens normally when a person clicks it.
 const isGo = l => /^https:\/\/www\.google\.com\/goto\?/.test(l);
@@ -455,8 +500,9 @@ async function search() {
   persist(); $("go").disabled = false; $("track").hidden = true;
   if (found) filter = "new"; draw(); if (innerWidth <= 1040) $("review").scrollIntoView();
   const intro = `${found} new people found. `;
-  if (!error && needArea().length) return findAreas(intro);
+  if (!error && needArea().length) { await findAreas(intro); return aiCheck(); }
   say(`${found} new people found in ${done} searches.` + (error ? " Stopped early. " + error : ""), error ? "bad" : "good");
+  aiCheck();
 }
 const el = (tag, props = {}, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
 const btn = (text, fn, cls = "") => el("button", { textContent: text, onclick: fn, className: "b " + cls });
@@ -478,8 +524,8 @@ function filled(ids) {
 }
 
 function scoreBox(p) {
-  const [cls, word] = p.score >= 65 ? ["strong", "Strong"] : p.score >= 40 ? ["possible", "Possible"] : ["weak", "Weak"];
-  return el("div", { className: "score " + cls, textContent: p.score }, el("span", { textContent: word }));
+  const t = total(p), [cls, word] = t >= 65 ? ["strong", "Strong"] : t >= 40 ? ["possible", "Possible"] : ["weak", "Weak"];
+  return el("div", { className: "score " + cls, textContent: t }, el("span", { textContent: word }));
 }
 function chip(w) {
   const [cls, mark] = /^(No hospital|Hospital not|Title not|Area not|Experience not)/.test(w) ? ["none", "?"]
@@ -551,10 +597,12 @@ function drawReview() {
   const away = shown("new").filter(p => !p.area), unknown = away.filter(p => p.why.includes("Area not shown")).length, other = away.length - unknown;
   $("near").checked = near; $("nearRow").hidden = filter !== "new" || !people.length;
   $("nearText").textContent = near && away.length ? away.length + " hidden: " + [other && other + " elsewhere", unknown && unknown + " with no location on Google"].filter(Boolean).join(", ") : "";
-  const rows = visible(filter).sort((a, b) => b.score - a.score);
+  const rows = visible(filter).sort((a, b) => total(b) - total(a));
   $("reviewList").replaceChildren(...(rows.length ? rows.map((p, i) => el("article", { className: "person" },
     scoreBox(p),
-    el("div", {}, link(p), el("p", { className: "job", textContent: headline(p) }), el("p", { className: "snip", textContent: p.text }), el("div", { className: "chips" }, ...p.why.map(chip)),
+    el("div", {}, link(p), el("p", { className: "job", textContent: headline(p) }), el("p", { className: "snip", textContent: p.text }),
+      ...(p.ai ? [el("p", { className: "ai" }, el("b", { textContent: "AI " + p.ai.score }), " " + p.ai.why, el("span", { className: "hint", textContent: ` · Keywords ${p.score}` }))] : []),
+      el("div", { className: "chips" }, ...p.why.map(chip)),
       el("div", { className: "foot" }, invite(p), el("div", { className: "acts" },
         ...(p.status !== "approved" ? [btn("Approve", () => decide(p, "approved", i))] : []),
         ...(p.status !== "rejected" ? [btn(p.status === "approved" ? "Remove" : "Reject", () => decide(p, "rejected", i))] : []))))
@@ -671,7 +719,7 @@ function drawContact() {
     b.setAttribute("aria-pressed", k === way); return b;
   }));
   $("contactIntro").textContent = way === "inmail" ? "Add people to a Recruiter project, then send one InMail to all of them." : "Send a connection request first. Once they accept, send the booking link.";
-  const rows = people.filter(p => p.status === "approved").sort((a, b) => isClosed(a) - isClosed(b) || b.score - a.score);
+  const rows = people.filter(p => p.status === "approved").sort((a, b) => isClosed(a) - isClosed(b) || total(b) - total(a));
   const out = missing().length && rows.length ? [el("div", { className: "panel todo" }, el("strong", { textContent: conf.company && conf.sender ? "Add your booking link before you send the second message." : "Add your hospital name, your name and booking link." }), btn("Open Settings", () => open_("settings")))] : [];
   if (way === "inmail") out.push(inmailPanel(rows));
   if (!rows.length) out.push(el("div", { className: "panel" }, empty("No one to contact yet", "People you approve or invite will appear here, with the next message ready.", "Find people", () => open_("find"))));
@@ -706,7 +754,7 @@ function drawContact() {
   $("contactList").replaceChildren(...out);
 }
 const draw = () => {
-  drawReview(); drawContact(); drawAreaHint();
+  drawReview(); drawContact(); drawAreaHint(); drawAiBtn();
   $("cContact").textContent = people.filter(p => p.status === "approved" && !isClosed(p)).length || "";
   $("cSettings").replaceChildren(...(missing().length ? [String(missing().length), el("i", { textContent: " to fill" })] : []));
 };
@@ -729,7 +777,7 @@ function whereFrom(snippet) {
 }
 
 // Includes people whose only place comes from an old job
-const needArea = () => people.filter(p => p.status !== "rejected" && !p.where && !p.checked && (p.why.includes("Area not shown") || (!p.area && !/Location:/.test(p.text)))).sort((a, b) => b.score - a.score).slice(0, 20);
+const needArea = () => people.filter(p => p.status !== "rejected" && !p.where && !p.checked && (p.why.includes("Area not shown") || (!p.area && !/Location:/.test(p.text)))).sort((a, b) => total(b) - total(a)).slice(0, 20);
 let checking = false;
 function drawAreaHint() {
   const n = needArea().length;
@@ -779,8 +827,8 @@ function open_(t) {
 
 function csv() {
   const cell = v => { v = String(v); if (/^[=+\-@\t\r]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
-  const rows = [["Name", "Title", "Score", "Location", "Reasons", "Review", "Contact status", "Profile"],
-    ...people.map(p => [p.name, p.title, p.score, p.area || p.where || "", p.why.join("; "), p.status, STAGES[p.stage], p.url])];
+  const rows = [["Name", "Title", "Score", "Keyword score", "AI score", "AI reason", "Location", "Reasons", "Review", "Contact status", "Profile"],
+    ...people.map(p => [p.name, p.title, total(p), p.score, p.ai?.score ?? "", p.ai?.why ?? "", p.area || p.where || "", p.why.join("; "), p.status, STAGES[p.stage], p.url])];
   const a = el("a", { href: URL.createObjectURL(new Blob(["\ufeff" + rows.map(r => r.map(cell).join(",")).join("\r\n")], { type: "text/csv" })), download: "candidates.csv" });
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 }
@@ -810,6 +858,7 @@ $("wipe").onclick = () => {
   conf = Object.assign({}, DEFAULTS); people = []; useLink(); fillForm(); showCost(); draw(); say("All data deleted.", "good");
 };
 $("clear").onclick = clearResults;
+$("aiGo").onclick = () => { say(""); aiCheck(); };
 $("near").onchange = e => setNear(e.target.checked);
 
 // Built-in suggestions, used until the AI answers or when it is not available
@@ -830,7 +879,10 @@ const sameWord = (a, b) => a.toLowerCase() === b.toLowerCase();
 
 // Re-scores everyone when the scoring fields change
 function applyScoring() {
+  const was = JSON.stringify(["titles", "areas", "years", "skills", "avoid"].map(k => conf[k]));
   ["titles", "areas", "years", "skills", "avoid"].forEach(k => conf[k] = $(k).value.trim());
+  // AI scores were for the old wording, so new people get checked again with AI check
+  if (was !== JSON.stringify(["titles", "areas", "years", "skills", "avoid"].map(k => conf[k]))) people.forEach(p => { if (p.status === "new") delete p.ai; });
   persist(); rescore(); draw();
 }
 function showWords(words, ai) {
