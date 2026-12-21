@@ -132,7 +132,12 @@ h3{margin:0 0 10px;font-size:16px;font-weight:650;letter-spacing:-.01em}
 .row select{width:auto;margin:0;padding:8px 10px;font-size:14px}
 .push{margin-left:auto}
 .over{color:var(--red);font-weight:600;font-size:13px}
-.how{margin:0 0 12px;padding-left:20px;display:grid;gap:6px;max-width:75ch}
+.tableWrap{overflow-x:auto;margin:0 0 12px;border:1px solid var(--line);border-radius:10px}
+.how{width:100%;border-collapse:collapse;font-size:14px;min-width:560px}
+.how th,.how td{text-align:left;vertical-align:top;padding:9px 12px;border-top:1px solid var(--line)}
+.how thead th{border-top:0;background:var(--tint);color:var(--accent-d);font-weight:650}
+.how tbody th{font-weight:600;white-space:nowrap}
+.how td:nth-child(2){white-space:nowrap;color:var(--soft)}
 .tick{display:flex;align-items:center;gap:8px;font-weight:500;cursor:pointer}
 .tick input{width:18px;height:18px;margin:0;accent-color:var(--accent)}
 .panelHead{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
@@ -646,12 +651,16 @@ function inmailPanel(rows) {
   }, "main");
   mark.disabled = !ready.length;
   return el("div", { className: "panel" }, el("div", { className: "panelHead" }, el("h2", { textContent: "Send by Recruiter InMail" }), el("button", { className: "link", textContent: "How InMail works, with pictures", onclick: openGuide })),
-    el("ol", { className: "how" }, ...[
-      "Open each person below and choose Save to project in LinkedIn Recruiter. Then tick Added to Recruiter project here.",
-      "Copy the subject and message and save them as a template in Recruiter. You only need to do this once. Replace [First name] with Recruiter's first-name field.",
-      "In the Recruiter project, select everyone and send the InMail.",
-      "Come back here and mark them as sent."
-    ].map(t => el("li", { textContent: t }))),
+    el("div", { className: "tableWrap" }, el("table", { className: "how" },
+      el("thead", {}, el("tr", {}, ...["Step", "Where", "What happens"].map(t => el("th", { scope: "col", textContent: t })))),
+      el("tbody", {}, ...[
+        ["1. Find and approve people", "Hiring Tool", "Search, scoring, approving"],
+        ["2. Open each person", "Hiring Tool → LinkedIn", "Open in LinkedIn opens their profile. Sign in to Recruiter in the same browser, so the Save to project option shows."],
+        ["3. Save to project", "LinkedIn Recruiter", "One click per person. Then tick Added to Recruiter project here."],
+        ["4. Message template", "Hiring Tool → Recruiter", "Copy the subject and message below and save them once as a Recruiter template. Replace [First name] with Recruiter's first-name field."],
+        ["5. Send", "LinkedIn Recruiter", "Select everyone in the project and send the InMail once."],
+        ["6. Track", "Hiring Tool", "Mark as InMail sent below, then They booked later."]
+      ].map(r => el("tr", {}, el("th", { scope: "row", textContent: r[0] }), el("td", { textContent: r[1] }), el("td", { textContent: r[2] })))))),
     el("p", { className: "hint", textContent: `${ready.length} of ${waiting.length} added to a Recruiter project.` }),
     el("div", { className: "row" }, sub, body, el("span", { className: "push" }, mark)));
 }
@@ -664,8 +673,8 @@ function drawContact() {
   $("contactIntro").textContent = way === "inmail" ? "Add people to a Recruiter project, then send one InMail to all of them." : "Send a connection request first. Once they accept, send the booking link.";
   const rows = people.filter(p => p.status === "approved").sort((a, b) => isClosed(a) - isClosed(b) || b.score - a.score);
   const out = missing().length && rows.length ? [el("div", { className: "panel todo" }, el("strong", { textContent: conf.company && conf.sender ? "Add your booking link before you send the second message." : "Add your hospital name, your name and booking link." }), btn("Open Settings", () => open_("settings")))] : [];
+  if (way === "inmail") out.push(inmailPanel(rows));
   if (!rows.length) out.push(el("div", { className: "panel" }, empty("No one to contact yet", "People you approve or invite will appear here, with the next message ready.", "Find people", () => open_("find"))));
-  if (way === "inmail" && rows.some(p => p.stage === "")) out.push(inmailPanel(rows));
   for (const p of rows) {
     const second = p.stage !== "", closed = isClosed(p);
     const sel = el("select", { onchange: e => set(p, "stage", e.target.value) }, ...Object.entries(STAGES).map(([v, t]) => el("option", { value: v, textContent: t })));
