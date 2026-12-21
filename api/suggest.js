@@ -1,6 +1,6 @@
 // Suggests scoring words for a job title, using Google Gemini's free tier.
 // Add GEMINI_KEY in Vercel as an Environment Variable. Without it, the page uses its own built-in list.
-// Only the job titles are sent to Google. Candidate details never are.
+// Only the job titles are sent to Google here. AI scoring of candidates is in assess.js.
 
 const reply = (status, body) => new Response(JSON.stringify(body), {
   status,
